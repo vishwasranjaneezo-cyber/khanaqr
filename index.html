@@ -78,6 +78,15 @@
         </div>
       </div>
 
+      <div class="closed-banner" id="closedBanner" style="display:none;">
+        <strong>🔴 Currently Closed</strong> — <span id="closedBannerText">We're closed right now. You can browse the menu and message us on WhatsApp!</span>
+      </div>
+
+      <div class="offer-banner" id="offerBanner" style="display:none;">
+        <span class="offer-badge">OFFER</span>
+        <span id="offerBannerText">FLAT 10% OFF on direct WhatsApp orders!</span>
+      </div>
+
       <div class="table-banner" id="tableBanner">
         <div><strong>Welcome!</strong> Ordering for <strong id="tableBannerText">Table 1</strong>. Direct to kitchen on WhatsApp with zero extra fees.</div>
         <button class="btn btn-outline btn-sm" id="clearTableBtn" type="button">Change</button>
@@ -310,7 +319,8 @@
           <h2 class="section-title">Owner Panel — <span id="adminStoreName">Spice Courtyard</span></h2>
           <p class="section-desc">Add unlimited restaurants &amp; cafés, upload your GPay/PhonePe QR photo (auto-captured!), paste any GMB link, edit menu cards &amp; photos, and export a live client site.</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-outline btn-sm" id="toggleOpenStatusBtn" type="button">🟢 Shop: Open</button>
           <button class="btn btn-primary btn-sm" id="addRestaurantTopBtn" type="button">+ New Restaurant / Café</button>
           <button class="btn btn-outline btn-sm" id="switchStoreTopBtn" type="button">Switch Store</button>
         </div>
@@ -378,6 +388,27 @@
                 <div class="field">
                   <label for="cfgHours">Opening Hours</label>
                   <input id="cfgHours" type="text" placeholder="11:30 AM – 11:30 PM" />
+                </div>
+                <div class="field full">
+                  <label for="cfgServiceMode">Shop Type (Table Numbers?)</label>
+                  <select id="cfgServiceMode">
+                    <option value="tables">🍽️ Full Restaurant (Has Table Numbers)</option>
+                    <option value="notable">☕ Small Café / Dhaba / Takeaway (No Table Number)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="cfgOfferText">Offer Banner Text (optional)</label>
+                  <input id="cfgOfferText" type="text" placeholder="FLAT 10% OFF on Direct Orders!" />
+                </div>
+                <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div>
+                    <label for="cfgDiscountPct">Discount %</label>
+                    <input id="cfgDiscountPct" type="number" min="0" max="50" placeholder="10" />
+                  </div>
+                  <div>
+                    <label for="cfgMinOrder">Min Order ₹</label>
+                    <input id="cfgMinOrder" type="number" min="0" placeholder="200" />
+                  </div>
                 </div>
                 <div class="field full">
                   <label for="cfgAddress">Full Address / Locality (Local SEO)</label>
@@ -633,9 +664,10 @@
                   <input id="itemDesc" type="text" placeholder="Char-grilled cottage cheese in creamy tomato gravy" />
                 </div>
                 <div class="field full">
-                  <label for="itemImage">Dish Photo (URL or upload from Gallery/Camera)</label>
+                  <label for="itemImage">Dish Photo (auto-assigned or upload your own)</label>
                   <div class="input-with-btn">
-                    <input id="itemImage" type="text" placeholder="https://... or upload photo" />
+                    <input id="itemImage" type="text" placeholder="https://... or tap Auto / Photo" />
+                    <button class="btn btn-outline btn-sm" id="autoPhotoSingleBtn" type="button" title="Auto-assign matching food photo">🪄 Auto</button>
                     <label class="btn btn-outline btn-sm" style="margin:0;white-space:nowrap;">
                       📷 Photo
                       <input id="itemFileInput" type="file" accept="image/*" hidden />
@@ -658,7 +690,10 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
               <h3 class="card-title" style="margin:0;">Active Menu Items (<span id="adminItemCount">0</span>)</h3>
-              <button class="btn btn-outline btn-sm" id="clearAllItemsBtn" type="button" style="color:var(--nonveg);font-size:11.5px;">Clear All</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" id="autoFillAllPhotosBtn" type="button" title="Auto-assign matching photos to dishes missing a photo">🪄 Auto Photos</button>
+                <button class="btn btn-outline btn-sm" id="clearAllItemsBtn" type="button" style="color:var(--nonveg);font-size:11.5px;">Clear All</button>
+              </div>
             </div>
             <div class="admin-item-list" id="adminItemList"></div>
           </div>
@@ -694,6 +729,23 @@
             <h3 class="card-title">Auto-Generated Local SEO Schema (JSON-LD)</h3>
             <p style="margin:0 0 8px;font-size:12.5px;color:var(--ink-muted);">Already injected into page <code>&lt;head&gt;</code> for Google rich results &amp; Maps relevance.</p>
             <pre class="seo-box" id="seoPreview"></pre>
+
+            <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+              <h4 style="margin:0 0 6px;font-size:15px;">⭐ Quick WhatsApp Review Sender</h4>
+              <p style="margin:0 0 8px;font-size:12.5px;color:var(--ink-soft);">Bill dene ke baad customer ka number daalo — 1 tap mein Smart Google Review link WhatsApp pe bhejo!</p>
+              <div class="input-with-btn">
+                <input id="quickReviewPhone" type="tel" placeholder="Customer 10-digit WhatsApp #" />
+                <button class="btn btn-whatsapp btn-sm" id="sendQuickReviewBtn" type="button">Send ⭐</button>
+              </div>
+            </div>
+
+            <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                <h4 style="margin:0;font-size:15px;">👥 Repeat Customers (<span id="customerCount">0</span>)</h4>
+                <button class="btn btn-outline btn-sm" id="exportCustomersCsvBtn" type="button">Export CSV</button>
+              </div>
+              <div id="customerListBox" class="customer-list-box"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -815,6 +867,14 @@
     </div>
 
     <div class="drawer-footer">
+      <div class="subtotal-row" id="subtotalRow" style="display:none;font-size:13px;color:var(--ink-soft);margin-bottom:3px;justify-content:space-between;">
+        <span>Subtotal</span>
+        <span>₹<span id="cartSubtotal">0</span></span>
+      </div>
+      <div class="discount-row" id="discountRow" style="display:none;font-size:13px;color:var(--veg);font-weight:700;margin-bottom:4px;justify-content:space-between;">
+        <span id="discountLabel">Direct Order Discount</span>
+        <span>−₹<span id="cartDiscount">0</span></span>
+      </div>
       <div class="total-row">
         <span>Total Payable</span>
         <span style="font-size:20px;">₹<span id="cartTotal">0</span></span>
@@ -866,6 +926,13 @@
             <div class="field full">
               <label for="nsAddress">City / Address</label>
               <input id="nsAddress" type="text" placeholder="MG Road, Jaipur" />
+            </div>
+            <div class="field full">
+              <label for="nsServiceMode">Shop Type</label>
+              <select id="nsServiceMode">
+                <option value="tables">🍽️ Full Restaurant (With Table Numbers)</option>
+                <option value="notable">☕ Small Café / Dhaba / Takeaway (No Table Number)</option>
+              </select>
             </div>
             <div class="field full">
               <label for="nsGmb">GMB / Google Review Link (optional)</label>

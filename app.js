@@ -11,6 +11,33 @@
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   }
 
+  // Smart Food Photo Auto-Matcher (13 verified real Unsplash food photos)
+  const FOOD_PHOTO_MAP = [
+    { re: /paneer|cheese|malai|kadai|palak|shahi/i, url: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80' },
+    { re: /butter\s*chicken|chicken|mutton|tandoori|murgh|tikka|kebab|wings|lollipop|seekh|gosht|keema|fish|prawn|egg|meat|non[\s-]*veg/i, url: 'https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?auto=format&fit=crop&w=800&q=80' },
+    { re: /biryani|pulao|fried\s*rice|jeera\s*rice|rice/i, url: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80' },
+    { re: /thali|dal|makhani|chole|rajma|sabzi|combo|dosa|idli|sambar/i, url: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80' },
+    { re: /naan|roti|paratha|kulcha|garlic|curry|gravy/i, url: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80' },
+    { re: /momo|dumpling|spring\s*roll|dimsum|manchurian/i, url: 'https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?auto=format&fit=crop&w=800&q=80' },
+    { re: /pizza|margherita|pepperoni|flatbread|calzone/i, url: 'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?auto=format&fit=crop&w=800&q=80' },
+    { re: /burger|sandwich|wrap|roll|fries|shawarma|hot\s*dog|snack|samosa|kachori|puff|corn/i, url: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80' },
+    { re: /pasta|macaroni|spaghetti|alfredo|penne|lasagna/i, url: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80' },
+    { re: /noodle|chowmein|hakka|maggi|chinese|ramen|soup/i, url: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80' },
+    { re: /chai|tea|matcha|espresso|cappuccino|latte|hot\s*chocolate/i, url: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80' },
+    { re: /coffee|shake|smoothie|juice|mojito|mocktail|drink|beverage|lassi|soda|cola|cooler|mint/i, url: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80' },
+    { re: /brownie|cake|pastry|dessert|sweet|ice\s*cream|gulab|jamun|halwa|cookie|waffle|muffin|donut/i, url: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80' }
+  ];
+
+  function autoMatchFoodPhoto(name, category = '', veg = true) {
+    const text = `${name || ''} ${category || ''}`;
+    for (const rule of FOOD_PHOTO_MAP) {
+      if (rule.re.test(text)) return rule.url;
+    }
+    return veg
+      ? 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80'
+      : 'https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?auto=format&fit=crop&w=800&q=80';
+  }
+
   function makeSlug(str) {
     return String(str || 'restaurant')
       .toLowerCase()
@@ -38,6 +65,11 @@
           reviewUrl: 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review',
           address: 'Block B, Connaught Place, New Delhi',
           hours: '11:30 AM – 11:30 PM',
+          serviceMode: 'tables',
+          isOpen: true,
+          offerText: 'FLAT 10% OFF on Direct WhatsApp Orders above ₹300!',
+          discountPct: 10,
+          minOrder: 300,
           accent: '#C2410C',
           logoImg: '',
           heroImg: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80',
@@ -162,6 +194,11 @@
           reviewUrl: 'https://g.page/r/CAFE_AROMA_REVIEW/review',
           address: 'MI Road, C-Scheme, Jaipur',
           hours: '9:00 AM – 11:00 PM',
+          serviceMode: 'notable',
+          isOpen: true,
+          offerText: 'FREE Cookie on Direct Orders above ₹250!',
+          discountPct: 0,
+          minOrder: 0,
           accent: '#0F766E',
           logoImg: '',
           heroImg: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=1400&q=80',
@@ -281,6 +318,9 @@
     }
     if (!Array.isArray(st.menuCardPhotos)) st.menuCardPhotos = [];
     if (!Array.isArray(st.items)) st.items = [];
+    if (!Array.isArray(st.customers)) st.customers = [];
+    if (!st.restaurant.serviceMode) st.restaurant.serviceMode = 'tables';
+    if (typeof st.restaurant.isOpen !== 'boolean') st.restaurant.isOpen = true;
     return st;
   }
 
@@ -627,6 +667,36 @@
     document.getElementById('topBrandName').textContent = r.name;
     document.getElementById('storeCountBadge').textContent = appState.stores.length;
     document.getElementById('adminStoreName').textContent = r.name;
+
+    // Shop Open / Closed state
+    const isOpen = r.isOpen !== false;
+    const dot = document.querySelector('.dot-live');
+    if (dot) dot.classList.toggle('closed', !isOpen);
+    document.getElementById('topBrandMeta').textContent = isOpen
+      ? 'Open Now · KhanaQR 0% Commission'
+      : 'Closed Right Now · Browse Menu';
+    document.getElementById('closedBanner').style.display = isOpen ? 'none' : 'block';
+    const openBtn = document.getElementById('toggleOpenStatusBtn');
+    if (openBtn) openBtn.textContent = isOpen ? '🟢 Shop: Open' : '🔴 Shop: Closed';
+
+    // Offer Banner
+    const offerEl = document.getElementById('offerBanner');
+    if (r.offerText && r.offerText.trim()) {
+      offerEl.style.display = 'flex';
+      document.getElementById('offerBannerText').textContent = r.offerText.trim();
+    } else {
+      offerEl.style.display = 'none';
+    }
+
+    // Small Café / No-Table mode UI adjustments
+    const noTable = r.serviceMode === 'notable';
+    const dineBtn = document.querySelector('.mode-tab[data-mode="dinein"]');
+    if (dineBtn) dineBtn.textContent = noTable ? '🛍 Counter' : '🍽 Dine-In';
+    if (noTable) {
+      document.getElementById('tableBanner').classList.remove('show');
+    }
+    const tblField = document.getElementById('tableNumField');
+    if (tblField) tblField.style.display = (!noTable && orderMode === 'dinein') ? 'block' : 'none';
     document.getElementById('heroTitle').textContent = r.name;
     document.getElementById('heroTagline').textContent = r.tagline;
     document.getElementById('heroCuisinePill').textContent = r.cuisine;
@@ -805,18 +875,24 @@
 
   function getCartSummary() {
     let count = 0;
-    let total = 0;
+    let subtotal = 0;
     const rows = [];
-    const items = getActiveStore().items;
+    const store = getActiveStore();
+    const r = store.restaurant;
     Object.entries(cart).forEach(([id, qty]) => {
-      const it = items.find((x) => x.id === id);
+      const it = store.items.find((x) => x.id === id);
       if (!it) return;
       count += qty;
       const line = Number(it.price) * qty;
-      total += line;
+      subtotal += line;
       rows.push({ item: it, qty, line });
     });
-    return { count, total, rows };
+    const pct = Math.max(0, Math.min(50, Number(r.discountPct) || 0));
+    const minOrd = Math.max(0, Number(r.minOrder) || 0);
+    const qualifies = pct > 0 && subtotal >= minOrd && subtotal > 0;
+    const discount = qualifies ? Math.round((subtotal * pct) / 100) : 0;
+    const total = Math.max(0, subtotal - discount);
+    return { count, subtotal, discount, discountPct: qualifies ? pct : 0, minOrder: minOrd, total, rows };
   }
 
   function buildUpiUrl(amount) {
@@ -831,19 +907,27 @@
 
   function renderCart() {
     const r = getActiveStore().restaurant;
-    const { count, total, rows } = getCartSummary();
+    const { count, subtotal, discount, discountPct, minOrder, total, rows } = getCartSummary();
     document.getElementById('cartCount').textContent = count;
     document.getElementById('floatCount').textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
     document.getElementById('floatTotal').textContent = total;
+    document.getElementById('cartSubtotal').textContent = subtotal;
+    document.getElementById('cartDiscount').textContent = discount;
+    document.getElementById('discountLabel').textContent = `Direct Order Discount (${discountPct}%)`;
+    document.getElementById('subtotalRow').style.display = discount > 0 ? 'flex' : 'none';
+    document.getElementById('discountRow').style.display = discount > 0 ? 'flex' : 'none';
     document.getElementById('cartTotal').textContent = total;
     document.getElementById('qrBtnAmt').textContent = total;
     document.getElementById('ownerQrAmt').textContent = total;
 
     const commissionSaved = Math.round(total * 0.25);
+    const moreNeeded = Number(r.discountPct) > 0 && subtotal > 0 && subtotal < minOrder ? minOrder - subtotal : 0;
     document.getElementById('savingsNote').textContent =
-      total > 0
-        ? `0% commission · ~₹${commissionSaved} saved vs delivery apps!`
-        : 'Direct order goes straight to the restaurant WhatsApp.';
+      moreNeeded > 0
+        ? `Add ₹${moreNeeded} more to unlock ${r.discountPct}% direct discount!`
+        : total > 0
+          ? `0% commission · ~₹${commissionSaved + discount} saved vs delivery apps!`
+          : 'Direct order goes straight to the restaurant WhatsApp.';
 
     updateFloatingCartVisibility();
     document.getElementById('checkoutFormWrap').style.display = count > 0 ? 'block' : 'none';
@@ -927,9 +1011,33 @@
     drawer.setAttribute('inert', '');
   }
 
+  function saveCustomerToCrm(name, phone, orderTotal) {
+    const digits = extract10DigitMobile(phone);
+    if (!digits || digits.length < 10) return;
+    const store = getActiveStore();
+    if (!Array.isArray(store.customers)) store.customers = [];
+    const existing = store.customers.find((c) => c.phone === digits);
+    if (existing) {
+      existing.orders = (existing.orders || 1) + 1;
+      existing.spent = (existing.spent || 0) + orderTotal;
+      if (name) existing.name = name;
+      existing.lastOrder = new Date().toLocaleDateString('en-IN');
+    } else {
+      store.customers.unshift({
+        name: name || 'Guest',
+        phone: digits,
+        orders: 1,
+        spent: orderTotal,
+        lastOrder: new Date().toLocaleDateString('en-IN')
+      });
+    }
+    saveAppState();
+    renderCustomerCrm();
+  }
+
   function sendWhatsappOrder() {
     const r = getActiveStore().restaurant;
-    const { count, total, rows } = getCartSummary();
+    const { count, subtotal, discount, discountPct, total, rows } = getCartSummary();
     if (!count) {
       toast('Add at least one dish to order.');
       return;
@@ -947,17 +1055,22 @@
       return;
     }
 
-    const modeLabel = orderMode === 'dinein' ? 'Dine-In' : orderMode === 'pickup' ? 'Pickup' : 'Home Delivery';
+    const noTable = r.serviceMode === 'notable';
+    const modeLabel = orderMode === 'dinein'
+      ? (noTable ? 'Counter Order' : 'Dine-In')
+      : orderMode === 'pickup' ? 'Pickup' : 'Home Delivery';
     const lines = [
       `🍽 *NEW ORDER — ${r.name}*`,
-      `Mode: *${modeLabel}*${orderMode === 'dinein' && table ? ` (${table})` : ''}`,
+      `Mode: *${modeLabel}*${!noTable && orderMode === 'dinein' && table ? ` (${table})` : ''}`,
       name ? `Name: ${name}` : null,
       phone ? `Phone: ${phone}` : null,
       orderMode === 'delivery' && address ? `Address: ${address}` : null,
       `--------------------`,
       ...rows.map((x) => `• ${x.qty} × ${x.item.name} = ₹${x.line}`),
       `--------------------`,
-      `*Total: ₹${total}*`,
+      discount > 0 ? `Subtotal: ₹${subtotal}` : null,
+      discount > 0 ? `Discount (${discountPct}%): −₹${discount}` : null,
+      `*Total Payable: ₹${total}*`,
       `Payment: *${payStatus}*${r.upiId && /UPI/i.test(payStatus) ? ` (${r.upiId})` : ''}`,
       customerPhotoData ? `Attachment: Customer will share photo (${customerPhotoName || 'image'}) right below!` : null,
       notes ? `Note: ${notes}` : null,
@@ -966,6 +1079,7 @@
 
     const waPhone = formatPhone(r.whatsapp);
     const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+    saveCustomerToCrm(name, phone, total);
     bumpStat('orders');
     window.open(waUrl, '_blank', 'noopener');
     toast(customerPhotoData ? 'WhatsApp opened! Please attach your photo in chat.' : 'Opening WhatsApp with your formatted order!');
@@ -1092,8 +1206,9 @@
     card.className = `standee-card theme-${standeeTheme}`;
     document.getElementById('standeeUrlField').style.display = purpose === 'pay' ? 'none' : 'block';
 
+    const noTable = r.serviceMode === 'notable';
     const badgeText = tbl === 'all'
-      ? (purpose === 'review' ? 'SHARE A REVIEW' : purpose === 'pay' ? 'SCAN & PAY' : 'SCAN & ORDER')
+      ? (purpose === 'review' ? 'SHARE A REVIEW' : purpose === 'pay' ? 'SCAN & PAY' : noTable ? 'ORDER AT COUNTER' : 'SCAN & ORDER')
       : (/^\d+$/.test(tbl) ? `TABLE ${tbl}` : tbl.toUpperCase());
 
     document.getElementById('spBadge').textContent = badgeText;
@@ -1162,8 +1277,9 @@
     ctx.strokeStyle = p.border;
     ctx.stroke();
 
+    const noTable = r.serviceMode === 'notable';
     const badgeText = tbl === 'all'
-      ? (purpose === 'review' ? 'SHARE A REVIEW' : purpose === 'pay' ? 'SCAN & PAY' : 'SCAN & ORDER')
+      ? (purpose === 'review' ? 'SHARE A REVIEW' : purpose === 'pay' ? 'SCAN & PAY' : noTable ? 'ORDER AT COUNTER' : 'SCAN & ORDER')
       : (/^\d+$/.test(tbl) ? `TABLE ${tbl}` : tbl.toUpperCase());
     ctx.font = '800 32px system-ui, Segoe UI, sans-serif';
     const bw = Math.max(280, ctx.measureText(badgeText).width + 90);
@@ -1297,6 +1413,10 @@
     document.getElementById('cfgAccent').value = r.accent || '#C2410C';
     document.getElementById('cfgWhatsapp').value = r.whatsapp || '';
     document.getElementById('cfgHours').value = r.hours || '';
+    document.getElementById('cfgServiceMode').value = r.serviceMode || 'tables';
+    document.getElementById('cfgOfferText').value = r.offerText || '';
+    document.getElementById('cfgDiscountPct').value = r.discountPct || '';
+    document.getElementById('cfgMinOrder').value = r.minOrder || '';
     document.getElementById('cfgAddress').value = r.address || '';
     document.getElementById('cfgAgency').value = r.agencyCredit || '';
     document.getElementById('cfgLogoImg').value = r.logoImg || '';
@@ -1320,8 +1440,38 @@
     renderAdminItems();
     renderAdminMenuCardThumbs();
     renderShareLinks();
+    renderCustomerCrm();
     updateSeoSchema();
     renderStats();
+  }
+
+  function renderCustomerCrm() {
+    const store = getActiveStore();
+    const list = store.customers || [];
+    const cnt = document.getElementById('customerCount');
+    const box = document.getElementById('customerListBox');
+    if (!cnt || !box) return;
+    cnt.textContent = list.length;
+    if (!list.length) {
+      box.innerHTML = `<div style="font-size:12.5px;color:var(--ink-muted);padding:10px;background:var(--bg);border-radius:10px;border:1px dashed var(--line);">Customers who enter their phone number at checkout appear here for repeat WhatsApp offers!</div>`;
+      return;
+    }
+    const r = store.restaurant;
+    box.innerHTML = list.map((c) => {
+      const offerMsg = encodeURIComponent(`Hi ${c.name}! ${r.offerText || `Special welcome back offer at ${r.name}!`} Order direct on WhatsApp (0% extra fee): ${buildStoreUrl()}`);
+      const revMsg = encodeURIComponent(`Hi ${c.name}, thank you for visiting ${r.name}! Please share a quick rating: ${buildStoreUrl({ view: 'review' })}`);
+      return `
+        <div class="cust-row">
+          <div style="min-width:0;">
+            <strong>${esc(c.name)}</strong>
+            <span>+91 ${esc(c.phone)} · ${c.orders} order(s) · ₹${c.spent || 0}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <a class="btn btn-outline btn-sm" href="https://wa.me/91${esc(c.phone)}?text=${offerMsg}" target="_blank" rel="noopener">Offer</a>
+            <a class="btn btn-whatsapp btn-sm" href="https://wa.me/91${esc(c.phone)}?text=${revMsg}" target="_blank" rel="noopener">⭐</a>
+          </div>
+        </div>`;
+    }).join('');
   }
 
   function renderAdminPaymentPreview() {
@@ -1637,7 +1787,7 @@
         bestseller: false,
         inStock: true,
         desc: d.desc || 'Freshly prepared to order.',
-        image: d.image || ''
+        image: d.image || autoMatchFoodPhoto(name, d.category, !!d.veg)
       });
       added++;
     });
@@ -2019,6 +2169,11 @@
           reviewUrl: gmbParsed.ok ? gmbParsed.url : '',
           address,
           hours: '10:00 AM – 11:00 PM',
+          serviceMode: document.getElementById('nsServiceMode').value || 'tables',
+          isOpen: true,
+          offerText: '',
+          discountPct: 0,
+          minOrder: 0,
           accent: '#C2410C',
           logoImg: '',
           heroImg: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80',
@@ -2102,7 +2257,8 @@
         document.querySelectorAll('.mode-tab').forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
         orderMode = tab.dataset.mode;
-        document.getElementById('tableNumField').style.display = orderMode === 'dinein' ? 'block' : 'none';
+        const noTable = getActiveStore().restaurant.serviceMode === 'notable';
+        document.getElementById('tableNumField').style.display = (!noTable && orderMode === 'dinein') ? 'block' : 'none';
         document.getElementById('addressField').style.display = orderMode === 'delivery' ? 'block' : 'none';
       })
     );
@@ -2219,6 +2375,10 @@
       r.accent = document.getElementById('cfgAccent').value || '#C2410C';
       r.whatsapp = document.getElementById('cfgWhatsapp').value.trim();
       r.hours = document.getElementById('cfgHours').value.trim();
+      r.serviceMode = document.getElementById('cfgServiceMode').value || 'tables';
+      r.offerText = document.getElementById('cfgOfferText').value.trim();
+      r.discountPct = Math.max(0, Math.min(50, Number(document.getElementById('cfgDiscountPct').value) || 0));
+      r.minOrder = Math.max(0, Number(document.getElementById('cfgMinOrder').value) || 0);
       r.address = document.getElementById('cfgAddress').value.trim();
       r.agencyCredit = document.getElementById('cfgAgency').value.trim();
       r.logoImg = document.getElementById('cfgLogoImg').value.trim();
@@ -2388,7 +2548,7 @@
         category: document.getElementById('itemCategory').value.trim() || 'Specials',
         veg: document.getElementById('itemVeg').value === 'veg',
         desc: document.getElementById('itemDesc').value.trim(),
-        image: document.getElementById('itemImage').value.trim(),
+        image: document.getElementById('itemImage').value.trim() || autoMatchFoodPhoto(document.getElementById('itemName').value, document.getElementById('itemCategory').value, document.getElementById('itemVeg').value === 'veg'),
         bestseller: document.getElementById('itemBestseller').checked,
         inStock: document.getElementById('itemInStock').checked
       };
@@ -2464,6 +2624,71 @@ Masala Chai 40`;
       const dishes = parseMenuTextToDishes(raw);
       document.getElementById('menuOcrStatus').style.display = 'block';
       handleExtractedDishes(dishes, '', 'edited scan text');
+    });
+
+    // Shop Open / Closed Quick Toggle
+    document.getElementById('toggleOpenStatusBtn').addEventListener('click', () => {
+      const r = getActiveStore().restaurant;
+      r.isOpen = r.isOpen === false;
+      saveAppState();
+      applyBranding();
+      toast(r.isOpen ? 'Shop marked OPEN NOW!' : 'Shop marked CLOSED.');
+    });
+
+    // Auto-Photo Matcher for Single Dish Form
+    document.getElementById('autoPhotoSingleBtn').addEventListener('click', () => {
+      const name = document.getElementById('itemName').value.trim();
+      const cat = document.getElementById('itemCategory').value.trim();
+      const veg = document.getElementById('itemVeg').value === 'veg';
+      const matched = autoMatchFoodPhoto(name, cat, veg);
+      document.getElementById('itemImage').value = matched;
+      toast('Matching food photo selected! Click Add/Update Dish.');
+    });
+
+    // Auto-Fill Photos for ALL dishes missing a photo
+    document.getElementById('autoFillAllPhotosBtn').addEventListener('click', () => {
+      const store = getActiveStore();
+      let updated = 0;
+      store.items.forEach((it) => {
+        if (!it.image) {
+          it.image = autoMatchFoodPhoto(it.name, it.category, it.veg);
+          updated++;
+        }
+      });
+      if (updated > 0) {
+        saveAppState();
+        renderMenu();
+        renderAdminItems();
+        toast(`🪄 Assigned matching food photos to ${updated} dish(es)!`);
+      } else {
+        toast('All dishes already have photos! Click Edit on any dish to change.');
+      }
+    });
+
+    // Quick WhatsApp Review Link Sender
+    document.getElementById('sendQuickReviewBtn').addEventListener('click', () => {
+      const mob = extract10DigitMobile(document.getElementById('quickReviewPhone').value);
+      if (mob.length < 10) {
+        toast('Enter a valid 10-digit customer WhatsApp number.');
+        document.getElementById('quickReviewPhone').focus();
+        return;
+      }
+      const r = getActiveStore().restaurant;
+      const msg = `Hi! Thank you for visiting ${r.name} today 🙏\nWe'd love your quick feedback (takes 15 seconds): ${buildStoreUrl({ view: 'review' })}`;
+      window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      toast('Opening WhatsApp to ask for a review!');
+    });
+
+    // Export Customers CSV
+    document.getElementById('exportCustomersCsvBtn').addEventListener('click', () => {
+      const list = getActiveStore().customers || [];
+      if (!list.length) { toast('No customers saved yet.'); return; }
+      const csv = ['Name,Phone,Orders,TotalSpent,LastOrder', ...list.map((c) => `"${(c.name || '').replace(/"/g, '""')}",${c.phone},${c.orders},${c.spent},${c.lastOrder}`)].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `${makeSlug(getActiveStore().restaurant.name)}-customers.csv`;
+      a.click();
+      toast('Customers CSV exported!');
     });
 
     // Clear all menu items for this store

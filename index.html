@@ -526,6 +526,70 @@
 
       <!-- SUB-TAB 3: MENU CARD & PHOTOS -->
       <div class="subpanel" id="subpanel-menu">
+        <!-- Full-Width Smart Menu Card Scanner Card -->
+        <div class="card" style="margin-bottom:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+            <div style="max-width:660px;">
+              <h3 class="card-title" style="margin-bottom:4px;">✨ Menu Card Photo → Auto-Add Dishes (AI / OCR Scan)</h3>
+              <p style="margin:0;font-size:13px;color:var(--ink-soft);">Printed menu card ki photo upload karo — KhanaQR automatically <b>dish names, prices &amp; Veg/Non-Veg</b> read karke neeche <b>Active Menu Items</b> mein seedha add kar dega! Customers original menu photo bhi dekh sakte hain.</p>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;background:var(--bg);border:1px solid var(--line);padding:7px 12px;border-radius:999px;cursor:pointer;">
+              <input id="ocrAutoAddToggle" type="checkbox" checked style="width:auto;margin:0;" />
+              Auto-add directly to Menu
+            </label>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;">
+            <label class="btn btn-primary btn-sm" style="margin:0;">
+              ✨ Upload &amp; Auto-Scan Menu Card
+              <input id="menuCardPhotoInput" type="file" accept="image/*" multiple hidden />
+            </label>
+            <button class="btn btn-outline btn-sm" id="togglePasteMenuBtn" type="button">📋 Paste Menu Text</button>
+            <button class="btn btn-outline btn-sm" id="loadSampleMenuBtn" type="button">⚡ Quick Add Sample Menu</button>
+          </div>
+
+          <!-- Paste Menu Text Helper -->
+          <div id="pasteMenuWrap" style="display:none;margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
+            <label for="pasteMenuInput" style="display:block;font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">Paste dish lines (one per line, e.g. <code>Paneer Tikka 240</code>):</label>
+            <textarea id="pasteMenuInput" style="width:100%;min-height:96px;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:13px;" placeholder="STARTERS&#10;Paneer Tikka - 260&#10;Chicken Lollipop ₹310&#10;Cold Coffee 150"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button class="btn btn-dark btn-sm" id="parsePastedMenuBtn" type="button">⚡ Extract &amp; Add Dishes</button>
+              <button class="btn btn-outline btn-sm" id="fillSampleTextBtn" type="button">Fill Example Text</button>
+            </div>
+          </div>
+
+          <!-- OCR Progress & Status -->
+          <div id="menuOcrStatus" class="status-box" style="display:none;margin-top:12px;"></div>
+          <div id="menuOcrProgressWrap" style="display:none;margin-top:8px;">
+            <div class="ocr-progress-bar"><div id="menuOcrProgressFill"></div></div>
+          </div>
+
+          <!-- Raw OCR Debug Text (shown only if owner expands) -->
+          <details id="ocrRawDetails" style="display:none;margin-top:10px;">
+            <summary style="font-size:12px;font-weight:700;color:var(--ink-soft);cursor:pointer;">Show Raw Text Detected from Photo</summary>
+            <textarea id="ocrRawTextArea" style="width:100%;min-height:90px;margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12px;font-family:monospace;"></textarea>
+            <button class="btn btn-outline btn-sm" id="reparseRawTextBtn" type="button" style="margin-top:6px;">Re-Parse Edited Text</button>
+          </details>
+
+          <!-- Uploaded Thumbnails with Re-Scan Button -->
+          <div class="menu-card-thumbs" id="adminMenuCardThumbs"></div>
+
+          <!-- Optional Scanned Dishes Review Checklist (shown when Auto-add is OFF) -->
+          <div id="ocrReviewPanel" style="display:none;margin-top:14px;background:var(--bg);border:1px solid var(--accent);border-radius:14px;padding:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <strong style="font-size:14px;">Detected Dishes (<span id="ocrDetectedCount">0</span>)</strong>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-outline btn-sm" id="ocrSelectAllBtn" type="button">Toggle All</button>
+                <button class="btn btn-outline btn-sm" id="ocrDismissBtn" type="button">Close</button>
+              </div>
+            </div>
+            <div id="ocrDishList" class="ocr-dish-list"></div>
+            <button class="btn btn-whatsapp btn-sm" id="ocrAddSelectedBtn" type="button" style="width:100%;margin-top:10px;">
+              ✅ Add Selected Items to Live Menu
+            </button>
+          </div>
+        </div>
+
         <div class="admin-grid">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
@@ -589,54 +653,13 @@
               </div>
               <button class="btn btn-dark" id="saveItemBtn" type="submit" style="width:100%;">Add Dish to Menu</button>
             </form>
-
-            <!-- Physical Menu Card Photo Uploader + AI/OCR Auto-Extract -->
-            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);">
-              <h4 style="margin:0 0 4px;font-size:15px;">Menu Card Photo → Auto-Add Items (OCR Scan)</h4>
-              <p style="margin:0 0 10px;font-size:12.5px;color:var(--ink-soft);">Apne printed menu card ki photo upload karo — KhanaQR <b>automatically dish names &amp; prices scan</b> karke aapko ek checklist dega, aur 1 click mein menu mein add kar dega! Customers original photo bhi dekh sakte hain.</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <label class="btn btn-primary btn-sm" style="margin:0;">
-                  ✨ Upload &amp; Auto-Scan Menu Card
-                  <input id="menuCardPhotoInput" type="file" accept="image/*" multiple hidden />
-                </label>
-                <button class="btn btn-outline btn-sm" id="togglePasteMenuBtn" type="button">📋 Paste Menu Text</button>
-              </div>
-
-              <!-- Paste Menu Text Helper -->
-              <div id="pasteMenuWrap" style="display:none;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
-                <label for="pasteMenuInput" style="display:block;font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:5px;">Paste dish lines (one per line, e.g. <code>Paneer Tikka 240</code>):</label>
-                <textarea id="pasteMenuInput" style="width:100%;min-height:86px;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:13px;" placeholder="STARTERS&#10;Paneer Tikka - 260&#10;Chicken Lollipop ₹310&#10;Cold Coffee 150"></textarea>
-                <button class="btn btn-dark btn-sm" id="parsePastedMenuBtn" type="button" style="margin-top:8px;">⚡ Extract Dishes</button>
-              </div>
-
-              <!-- OCR Progress & Status -->
-              <div id="menuOcrStatus" class="status-box" style="display:none;margin-top:10px;"></div>
-              <div id="menuOcrProgressWrap" style="display:none;margin-top:8px;">
-                <div class="ocr-progress-bar"><div id="menuOcrProgressFill"></div></div>
-              </div>
-
-              <!-- Uploaded Thumbnails with Re-Scan Button -->
-              <div class="menu-card-thumbs" id="adminMenuCardThumbs"></div>
-
-              <!-- Scanned Dishes Review Checklist -->
-              <div id="ocrReviewPanel" style="display:none;margin-top:14px;background:var(--bg);border:1px solid var(--accent);border-radius:14px;padding:12px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                  <strong style="font-size:14px;">Detected Dishes (<span id="ocrDetectedCount">0</span>)</strong>
-                  <div style="display:flex;gap:6px;">
-                    <button class="btn btn-outline btn-sm" id="ocrSelectAllBtn" type="button">Toggle All</button>
-                    <button class="btn btn-outline btn-sm" id="ocrDismissBtn" type="button">Close</button>
-                  </div>
-                </div>
-                <div id="ocrDishList" class="ocr-dish-list"></div>
-                <button class="btn btn-whatsapp btn-sm" id="ocrAddSelectedBtn" type="button" style="width:100%;margin-top:10px;">
-                  ✅ Add Selected Items to Live Menu
-                </button>
-              </div>
-            </div>
           </div>
 
           <div class="card">
-            <h3 class="card-title">Active Menu Items (<span id="adminItemCount">0</span>)</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+              <h3 class="card-title" style="margin:0;">Active Menu Items (<span id="adminItemCount">0</span>)</h3>
+              <button class="btn btn-outline btn-sm" id="clearAllItemsBtn" type="button" style="color:var(--nonveg);font-size:11.5px;">Clear All</button>
+            </div>
             <div class="admin-item-list" id="adminItemList"></div>
           </div>
         </div>

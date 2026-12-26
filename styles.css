@@ -1883,12 +1883,13 @@ button {
 
 .mc-thumb {
   position: relative;
-  width: 82px;
-  height: 104px;
-  border-radius: 10px;
+  width: 98px;
+  height: 126px;
+  border-radius: 11px;
   overflow: hidden;
   border: 1px solid var(--line);
   background: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 .mc-thumb img {

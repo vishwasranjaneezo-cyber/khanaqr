@@ -590,15 +590,48 @@
               <button class="btn btn-dark" id="saveItemBtn" type="submit" style="width:100%;">Add Dish to Menu</button>
             </form>
 
-            <!-- Physical Menu Card Photo Uploader -->
+            <!-- Physical Menu Card Photo Uploader + AI/OCR Auto-Extract -->
             <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);">
-              <h4 style="margin:0 0 4px;font-size:15px;">Physical Printed Menu Card Photos</h4>
-              <p style="margin:0 0 10px;font-size:12.5px;color:var(--ink-soft);">Apne real paper menu card ki photos upload karo — customers Menu tab mein <b>"🖼 Menu Photos"</b> button se zoom karke dekh sakte hain!</p>
-              <label class="btn btn-outline btn-sm" style="margin:0;">
-                📸 Upload Menu Card Page Photo
-                <input id="menuCardPhotoInput" type="file" accept="image/*" multiple hidden />
-              </label>
+              <h4 style="margin:0 0 4px;font-size:15px;">Menu Card Photo → Auto-Add Items (OCR Scan)</h4>
+              <p style="margin:0 0 10px;font-size:12.5px;color:var(--ink-soft);">Apne printed menu card ki photo upload karo — KhanaQR <b>automatically dish names &amp; prices scan</b> karke aapko ek checklist dega, aur 1 click mein menu mein add kar dega! Customers original photo bhi dekh sakte hain.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <label class="btn btn-primary btn-sm" style="margin:0;">
+                  ✨ Upload &amp; Auto-Scan Menu Card
+                  <input id="menuCardPhotoInput" type="file" accept="image/*" multiple hidden />
+                </label>
+                <button class="btn btn-outline btn-sm" id="togglePasteMenuBtn" type="button">📋 Paste Menu Text</button>
+              </div>
+
+              <!-- Paste Menu Text Helper -->
+              <div id="pasteMenuWrap" style="display:none;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
+                <label for="pasteMenuInput" style="display:block;font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:5px;">Paste dish lines (one per line, e.g. <code>Paneer Tikka 240</code>):</label>
+                <textarea id="pasteMenuInput" style="width:100%;min-height:86px;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:13px;" placeholder="STARTERS&#10;Paneer Tikka - 260&#10;Chicken Lollipop ₹310&#10;Cold Coffee 150"></textarea>
+                <button class="btn btn-dark btn-sm" id="parsePastedMenuBtn" type="button" style="margin-top:8px;">⚡ Extract Dishes</button>
+              </div>
+
+              <!-- OCR Progress & Status -->
+              <div id="menuOcrStatus" class="status-box" style="display:none;margin-top:10px;"></div>
+              <div id="menuOcrProgressWrap" style="display:none;margin-top:8px;">
+                <div class="ocr-progress-bar"><div id="menuOcrProgressFill"></div></div>
+              </div>
+
+              <!-- Uploaded Thumbnails with Re-Scan Button -->
               <div class="menu-card-thumbs" id="adminMenuCardThumbs"></div>
+
+              <!-- Scanned Dishes Review Checklist -->
+              <div id="ocrReviewPanel" style="display:none;margin-top:14px;background:var(--bg);border:1px solid var(--accent);border-radius:14px;padding:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                  <strong style="font-size:14px;">Detected Dishes (<span id="ocrDetectedCount">0</span>)</strong>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-outline btn-sm" id="ocrSelectAllBtn" type="button">Toggle All</button>
+                    <button class="btn btn-outline btn-sm" id="ocrDismissBtn" type="button">Close</button>
+                  </div>
+                </div>
+                <div id="ocrDishList" class="ocr-dish-list"></div>
+                <button class="btn btn-whatsapp btn-sm" id="ocrAddSelectedBtn" type="button" style="width:100%;margin-top:10px;">
+                  ✅ Add Selected Items to Live Menu
+                </button>
+              </div>
             </div>
           </div>
 

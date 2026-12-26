@@ -237,6 +237,8 @@
   let pendingNewStoreUpi = '';
   let pendingNewStorePayee = '';
   let isBakedStandalone = false;
+  let ocrCandidates = [];
+  let tesseractLoadPromise = null;
 
   function loadAppState() {
     // 1. Check baked state (for standalone exported single-restaurant HTML sites)
@@ -1414,6 +1416,223 @@
     );
   }
 
+  /* ---------------- Menu Card OCR Scanner & Smart Dish Parser ---------------- */
+  function loadTesseract() {
+    if (typeof window.Tesseract !== 'undefined') return Promise.resolve(window.Tesseract);
+    if (tesseractLoadPromise) return tesseractLoadPromise;
+    tesseractLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.async = true;
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => {
+        tesseractLoadPromise = null;
+        reject(new Error('Could not load OCR engine. Check internet connection.'));
+      };
+      document.head.appendChild(s);
+    });
+    return tesseractLoadPromise;
+  }
+
+  function preprocessForOcr(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width < 1200 ? Math.min(2, 1600 / img.width) : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        // Subtle grayscale + contrast boost for sharper printed text
+        try {
+          const id = ctx.getImageData(0, 0, w, h);
+          const d = id.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const c = Math.max(0, Math.min(255, (g - 128) * 1.45 + 128));
+            d[i] = d[i + 1] = d[i + 2] = c;
+          }
+          ctx.putImageData(id, 0, 0);
+        } catch (_) {}
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  const NONVEG_RE = /\b(chicken|mutton|egg|eggs|fish|prawn|prawns|shrimp|crab|keema|lamb|beef|pork|meat|bacon|salami|ham|wings|lollipop|seekh|shawarma|tandoori\s+murgh|murgh|gosht|machli)\b/i;
+  const NOISE_RE = /\b(gst|tax|cgst|sgst|phone|mobile|call|tel|whatsapp|address|road|street|open|close|timing|hours|welcome|thank\s+you|menu\s+card|order\s+now|follow\s+us|instagram|facebook|www\.|\.com|\.in|table|home\s+delivery|free\s+delivery)\b/i;
+  const CATEGORY_HINT_RE = /^(starters?|appetizers?|main\s+course|mains?|breads?|roti|naan|rice|biryani|pulao|noodles|chinese|momos?|soups?|salads?|sandwiches?|burgers?|pizzas?|pasta|rolls?|wraps?|snacks?|chaat|thali|combos?|beverages?|drinks?|mocktails?|shakes?|coffee|tea|chai|juices?|desserts?|sweets?|ice\s*cream|breakfast|south\s+indian|north\s+indian|tandoor|specials?|sides?|accompaniments?|sizzlers?|fries|bakery|cakes?|pastries)\b/i;
+
+  function toTitleCase(str) {
+    return str
+      .toLowerCase()
+      .replace(/\b([a-z])/g, (m) => m.toUpperCase())
+      .trim();
+  }
+
+  function parseMenuTextToDishes(rawText) {
+    const lines = String(rawText || '')
+      .replace(/[|¦]/g, ' ')
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\s+/g, ' ').trim())
+      .filter((l) => l.length >= 3);
+
+    const dishes = [];
+    const seen = new Set();
+    let currentCategory = 'Menu Items';
+
+    for (const rawLine of lines) {
+      // Skip obvious metadata / phone numbers
+      if (NOISE_RE.test(rawLine) && !/(?:₹|rs\.?|inr)\s*\d+/i.test(rawLine)) continue;
+      if (/\b\d{8,}\b/.test(rawLine)) continue;
+
+      // Detect Half/Full or single trailing price
+      const dualMatch = rawLine.match(/^(.*?)\s+(?:₹|rs\.?|inr)?\s*(\d{2,4})\s*[/|]\s*(?:₹|rs\.?|inr)?\s*(\d{2,4})\s*(?:\/-)?\s*$/i);
+      const singleMatch = rawLine.match(/^(.*?)\s*(?:[-–—:.•·\s]+)\s*(?:₹|rs\.?|inr|\$)?\s*(\d{2,4})(?:\.\d{1,2})?\s*(?:\/-)?\s*$/i);
+
+      if (dualMatch || singleMatch) {
+        const m = dualMatch || singleMatch;
+        let name = m[1]
+          .replace(/[._•·\-–—:]+$/g, '')
+          .replace(/^[•·\-*#)\d.\s]+/, '')
+          .replace(/[₹$]/g, '')
+          .trim();
+        const price = Number(m[2]);
+        const note = dualMatch ? `Half ₹${m[2]} / Full ₹${m[3]}` : 'Scanned from menu card';
+
+        if (!name || name.length < 2 || name.length > 60) continue;
+        if (!/[a-zA-Z]{2,}/.test(name)) continue;
+        if (!Number.isFinite(price) || price < 10 || price > 4999) continue;
+
+        name = toTitleCase(name);
+        const key = `${name.toLowerCase()}_${price}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        dishes.push({
+          checked: true,
+          name,
+          price,
+          category: currentCategory,
+          veg: !NONVEG_RE.test(name),
+          desc: note
+        });
+        continue;
+      }
+
+      // Check if line is a category header (no digits, short)
+      const cleaned = rawLine.replace(/^[\-*•·#:\s]+|[\-*•·#:\s]+$/g, '').trim();
+      if (
+        cleaned.length >= 3 &&
+        cleaned.length <= 28 &&
+        !/\d/.test(cleaned) &&
+        (CATEGORY_HINT_RE.test(cleaned) || (cleaned === cleaned.toUpperCase() && /^[A-Z\s&]+$/.test(cleaned) && cleaned.split(' ').length <= 3))
+      ) {
+        if (!/^(MENU|FOOD|PRICE|VEG|NON\s*VEG|OUR|THE|HOTEL|CAFE|RESTAURANT)$/i.test(cleaned)) {
+          currentCategory = toTitleCase(cleaned);
+        }
+      }
+    }
+
+    return dishes;
+  }
+
+  function renderOcrReviewPanel(candidates, sourceLabel) {
+    ocrCandidates = candidates;
+    const panel = document.getElementById('ocrReviewPanel');
+    const list = document.getElementById('ocrDishList');
+    document.getElementById('ocrDetectedCount').textContent = candidates.length;
+
+    if (!candidates.length) {
+      panel.style.display = 'none';
+      return;
+    }
+
+    list.innerHTML = candidates.map((d, idx) => `
+      <div class="ocr-dish-row" data-ocr-idx="${idx}">
+        <input type="checkbox" data-ocr-field="checked" ${d.checked ? 'checked' : ''} aria-label="Include dish" />
+        <input type="text" data-ocr-field="name" value="${esc(d.name)}" placeholder="Dish name" />
+        <input type="number" data-ocr-field="price" value="${Number(d.price)}" min="1" placeholder="₹" />
+        <input type="text" class="ocr-cat" data-ocr-field="category" value="${esc(d.category)}" placeholder="Category" />
+        <select class="ocr-veg" data-ocr-field="veg">
+          <option value="veg" ${d.veg ? 'selected' : ''}>Veg</option>
+          <option value="nonveg" ${!d.veg ? 'selected' : ''}>Non-Veg</option>
+        </select>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-ocr-idx]').forEach((row) => {
+      const idx = Number(row.dataset.ocrIdx);
+      row.querySelectorAll('[data-ocr-field]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const f = inp.dataset.ocrField;
+          if (f === 'checked') ocrCandidates[idx].checked = inp.checked;
+          else if (f === 'price') ocrCandidates[idx].price = Number(inp.value) || 0;
+          else if (f === 'veg') ocrCandidates[idx].veg = inp.value === 'veg';
+          else ocrCandidates[idx][f] = inp.value.trim();
+        });
+      });
+    });
+
+    panel.style.display = 'block';
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    toast(`${candidates.length} dishes detected from ${sourceLabel}! Review & click Add.`);
+  }
+
+  async function runMenuCardOcr(dataUrl, label = 'menu card') {
+    const status = document.getElementById('menuOcrStatus');
+    const progWrap = document.getElementById('menuOcrProgressWrap');
+    const progFill = document.getElementById('menuOcrProgressFill');
+
+    status.style.display = 'block';
+    status.className = 'status-box';
+    status.textContent = `🔍 Preparing OCR scanner for ${label}...`;
+    progWrap.style.display = 'block';
+    progFill.style.width = '8%';
+
+    try {
+      const Tesseract = await loadTesseract();
+      status.textContent = `📖 Reading dish names & prices from ${label}...`;
+      const preImg = await preprocessForOcr(dataUrl);
+      const result = await Tesseract.recognize(preImg, 'eng', {
+        logger: (m) => {
+          if (m && typeof m.progress === 'number') {
+            const pct = Math.max(10, Math.round(m.progress * 100));
+            progFill.style.width = pct + '%';
+            if (m.status === 'recognizing text') {
+              status.textContent = `📖 Scanning menu text... ${pct}%`;
+            }
+          }
+        }
+      });
+
+      const rawText = result?.data?.text || '';
+      const dishes = parseMenuTextToDishes(rawText);
+      progFill.style.width = '100%';
+      setTimeout(() => { progWrap.style.display = 'none'; }, 500);
+
+      if (dishes.length) {
+        status.className = 'status-box ok';
+        status.innerHTML = `✅ <b>${dishes.length} dishes auto-detected!</b> Check prices below and click <b>Add Selected Items to Live Menu</b>.`;
+        renderOcrReviewPanel(dishes, label);
+      } else {
+        status.className = 'status-box warn';
+        status.innerHTML = `⚠️ Photo save ho gayi, par clear text/prices auto-detect nahi ho paye (image blurry ya stylized font ho sakta hai). <b>📋 Paste Menu Text</b> button se copy-paste karke 1 click mein bulk-add kar sakte ho!`;
+      }
+    } catch (err) {
+      progWrap.style.display = 'none';
+      status.className = 'status-box warn';
+      status.textContent = `⚠️ Auto-scan fail hua (${err.message || 'network issue'}). Photo save ho gayi hai — ya 📋 Paste Menu Text try karo.`;
+    }
+  }
+
   function renderAdminMenuCardThumbs() {
     const photos = getActiveStore().menuCardPhotos || [];
     const el = document.getElementById('adminMenuCardThumbs');
@@ -1425,6 +1644,7 @@
       <div class="mc-thumb">
         <img src="${esc(src)}" alt="Menu card page ${idx + 1}" />
         <button type="button" data-rm-mc="${idx}" aria-label="Delete photo">✕</button>
+        <button type="button" class="mc-thumb-scan" data-scan-mc="${idx}" title="Scan dishes from this card">✨ Scan</button>
       </div>
     `).join('');
     el.querySelectorAll('[data-rm-mc]').forEach((b) =>
@@ -1435,6 +1655,13 @@
         applyBranding();
         renderAdminMenuCardThumbs();
         toast('Menu card photo removed.');
+      })
+    );
+    el.querySelectorAll('[data-scan-mc]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.scanMc);
+        const src = getActiveStore().menuCardPhotos[idx];
+        if (src) runMenuCardOcr(src, `Page ${idx + 1}`);
       })
     );
   }
@@ -2025,22 +2252,95 @@
       updateSeoSchema();
     });
 
-    // Physical Menu Card Photo Uploader
+    // Physical Menu Card Photo Uploader + Auto-OCR Scan
     document.getElementById('menuCardPhotoInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       const store = getActiveStore();
+      let lastDataUrl = '';
       for (const f of files) {
         try {
-          const dataUrl = await compressImage(f, 1000, 0.8);
+          const dataUrl = await compressImage(f, 1400, 0.88);
           store.menuCardPhotos.push(dataUrl);
+          lastDataUrl = dataUrl;
         } catch (_) {}
       }
       saveAppState();
       applyBranding();
       renderAdminMenuCardThumbs();
-      toast(`${files.length} menu card photo(s) uploaded!`);
       e.target.value = '';
+      if (lastDataUrl) {
+        await runMenuCardOcr(lastDataUrl, files.length === 1 ? files[0].name : `${files.length} uploaded menu card(s)`);
+      }
+    });
+
+    // Paste Menu Text Helper
+    document.getElementById('togglePasteMenuBtn').addEventListener('click', () => {
+      const w = document.getElementById('pasteMenuWrap');
+      w.style.display = w.style.display === 'block' ? 'none' : 'block';
+      if (w.style.display === 'block') document.getElementById('pasteMenuInput').focus();
+    });
+
+    document.getElementById('parsePastedMenuBtn').addEventListener('click', () => {
+      const raw = document.getElementById('pasteMenuInput').value;
+      const dishes = parseMenuTextToDishes(raw);
+      const status = document.getElementById('menuOcrStatus');
+      status.style.display = 'block';
+      if (dishes.length) {
+        status.className = 'status-box ok';
+        status.innerHTML = `✅ <b>${dishes.length} dishes extracted!</b> Review below and click <b>Add Selected Items to Live Menu</b>.`;
+        renderOcrReviewPanel(dishes, 'pasted text');
+      } else {
+        status.className = 'status-box warn';
+        status.textContent = '⚠️ Format example: "Paneer Tikka 260" ya "Cold Coffee ₹150" (one dish per line).';
+      }
+    });
+
+    // OCR Review Checklist Actions
+    document.getElementById('ocrSelectAllBtn').addEventListener('click', () => {
+      const allChecked = ocrCandidates.every((d) => d.checked);
+      ocrCandidates.forEach((d) => { d.checked = !allChecked; });
+      document.querySelectorAll('#ocrDishList input[data-ocr-field="checked"]').forEach((cb) => {
+        cb.checked = !allChecked;
+      });
+    });
+
+    document.getElementById('ocrDismissBtn').addEventListener('click', () => {
+      document.getElementById('ocrReviewPanel').style.display = 'none';
+      ocrCandidates = [];
+    });
+
+    document.getElementById('ocrAddSelectedBtn').addEventListener('click', () => {
+      const selected = ocrCandidates.filter((d) => d.checked && d.name && d.price > 0);
+      if (!selected.length) {
+        toast('Select at least 1 valid dish to add.');
+        return;
+      }
+      const store = getActiveStore();
+      const baseTime = Date.now();
+      selected.forEach((d, idx) => {
+        store.items.push({
+          id: `d${baseTime}_${idx}`,
+          name: d.name.trim(),
+          category: (d.category || 'Specials').trim(),
+          price: Number(d.price),
+          veg: !!d.veg,
+          bestseller: false,
+          inStock: true,
+          desc: d.desc || 'Freshly prepared to order.',
+          image: ''
+        });
+      });
+      saveAppState();
+      renderCategories();
+      renderMenu();
+      renderAdminItems();
+      updateSeoSchema();
+      document.getElementById('ocrReviewPanel').style.display = 'none';
+      document.getElementById('menuOcrStatus').className = 'status-box ok';
+      document.getElementById('menuOcrStatus').textContent = `🎉 ${selected.length} dishes successfully added to ${store.restaurant.name}'s live menu!`;
+      ocrCandidates = [];
+      toast(`✅ Added ${selected.length} dishes to menu!`);
     });
 
     // Export Standalone Live Client HTML / JSON / Import / Reset

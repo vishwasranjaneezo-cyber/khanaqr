@@ -2048,3 +2048,85 @@ button {
     display: none !important;
   }
 }
+
+/* ---------- Menu Card OCR Scanner UI ---------- */
+.ocr-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.ocr-progress-bar > div {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.mc-thumb-scan {
+  position: absolute !important;
+  left: 4px !important;
+  right: 4px !important;
+  bottom: 4px !important;
+  top: auto !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 6px !important;
+  padding: 4px 2px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+
+.ocr-dish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.ocr-dish-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.5fr) 70px minmax(0, 1fr) 92px;
+  gap: 6px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+
+.ocr-dish-row input[type="text"],
+.ocr-dish-row input[type="number"],
+.ocr-dish-row select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 6px;
+  font-size: 12px;
+  background: var(--bg);
+}
+
+.ocr-dish-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .ocr-dish-row {
+    grid-template-columns: 22px minmax(0, 1fr) 76px;
+  }
+  .ocr-dish-row .ocr-cat,
+  .ocr-dish-row .ocr-veg {
+    grid-column: span 1;
+  }
+}

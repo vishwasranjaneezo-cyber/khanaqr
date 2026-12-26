@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhanaQR — Digital QR Menu, WhatsApp Order, UPI Pay &amp; Smart Review Platform</title>
+  <meta name="description" content="KhanaQR lets every restaurant &amp; café create a photo QR menu, take 0% commission WhatsApp orders, accept direct GPay/PhonePe/Paytm payments, and boost Google reviews." />
+  <meta property="og:title" content="KhanaQR — Order Direct on WhatsApp (0% Commission)" />
+  <meta property="og:description" content="Browse photos, pay directly via UPI, order on WhatsApp with zero commission." />
+  <meta property="og:type" content="restaurant.restaurant" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script id="seo-schema" type="application/ld+json">{}</script>
+  <!-- Optional jsQR fallback for decoding uploaded QR photos on browsers without BarcodeDetector -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" id="brandMark">SC</div>
+        <div class="brand-text">
+          <div class="brand-name-row">
+            <div class="brand-name" id="topBrandName">Spice Courtyard</div>
+            <button class="store-switch-pill" id="openStoreModalBtn" type="button" title="Switch or Add Restaurant / Café">
+              <span id="storeCountBadge">2</span> Stores ▾
+            </button>
+          </div>
+          <div class="brand-badge">
+            <span class="dot-live"></span>
+            <span id="topBrandMeta">Open Now · KhanaQR 0% Commission</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="KhanaQR Sections">
+        <button class="nav-tab active" data-view="menu">🍽️ Menu</button>
+        <button class="nav-tab" data-view="review">⭐ Reviews</button>
+        <button class="nav-tab" data-view="standee">📱 QR Standee</button>
+        <button class="nav-tab" data-view="admin">⚙️ Owner Panel</button>
+      </nav>
+
+      <button class="cart-btn" id="openCartBtn" type="button" aria-label="Open Order Cart">
+        <span>Cart</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ==================== VIEW 1: DIGITAL QR MENU ==================== -->
+    <section class="view active" id="view-menu" aria-label="Digital QR Menu">
+      <div class="hero">
+        <img class="hero-img" id="heroImg" alt="Restaurant dining spread" />
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div>
+            <div class="hero-pills">
+              <span class="hero-pill accent">0% Commission Direct Order</span>
+              <span class="hero-pill" id="heroCuisinePill">North Indian · Tandoor · Café</span>
+              <span class="hero-pill" id="heroPayPill">💳 GPay / PhonePe / Paytm</span>
+            </div>
+            <h1 class="hero-title" id="heroTitle">Spice Courtyard</h1>
+            <p class="hero-sub" id="heroTagline">Slow-cooked North Indian classics, wood-fired favourites &amp; crafted drinks.</p>
+            <div class="hero-meta">
+              <span id="heroAddress">📍 Connaught Place, New Delhi</span>
+              <span id="heroHours">🕒 11:30 AM – 11:30 PM</span>
+              <span id="heroPhone">📞 +91 98765 43210</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-whatsapp" id="heroOrderBtn" type="button">Order on WhatsApp</button>
+            <button class="btn btn-glass" data-go-view="review" type="button">⭐ Rate Us</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-banner" id="tableBanner">
+        <div><strong>Welcome!</strong> Ordering for <strong id="tableBannerText">Table 1</strong>. Direct to kitchen on WhatsApp with zero extra fees.</div>
+        <button class="btn btn-outline btn-sm" id="clearTableBtn" type="button">Change</button>
+      </div>
+
+      <div class="menu-toolbar">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="menuSearch" type="search" placeholder="Search paneer, biryani, pizza, coffee..." autocomplete="off" />
+        </div>
+        <div class="diet-toggle">
+          <button class="pill-toggle" id="vegOnlyBtn" type="button">
+            <span class="fssai" aria-hidden="true"></span> Veg
+          </button>
+          <button class="pill-toggle" id="bestsellerOnlyBtn" type="button">🔥 Best</button>
+          <div class="layout-switch" role="group" aria-label="Menu Layout">
+            <button class="layout-btn active" data-layout="grid" type="button" title="Photo Grid View">Grid</button>
+            <button class="layout-btn" data-layout="list" type="button" title="Menu Card List View">Card</button>
+          </div>
+          <button class="pill-toggle" id="openMenuCardsBtn" type="button" style="display:none;">
+            🖼 Menu Photos (<span id="menuPhotosCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="categories" id="categoryBar" role="tablist" aria-label="Menu Categories"></div>
+
+      <div class="menu-grid" id="menuGrid"></div>
+
+      <div class="review-cta-strip">
+        <div>
+          <h3>Enjoyed your meal at <span id="ctaRestName">Spice Courtyard</span>?</h3>
+          <p>Takes 15 seconds. Happy guests go straight to Google; any issue reaches the owner privately on WhatsApp.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" data-go-view="review" type="button">⭐ Leave a Rating</button>
+          <button class="btn btn-glass" data-go-view="standee" type="button">Print Table QR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SMART GOOGLE REVIEW BOOSTER ==================== -->
+    <section class="view" id="view-review" aria-label="Smart Google Review Booster">
+      <div class="section-head">
+        <span class="section-eyebrow">Local SEO Booster</span>
+        <h2 class="section-title">Smart Google Review Link</h2>
+        <p class="section-desc">4–5★ happy guests go directly to Google Maps reviews (auto-built from your GMB link). 1–3★ feedback reaches the owner privately on WhatsApp.</p>
+      </div>
+
+      <div class="review-layout">
+        <div class="card review-card">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;" id="reviewRestName">Spice Courtyard</div>
+          <h3 style="font-family:var(--font-display);font-size:28px;margin:6px 0 4px;">How was your experience today?</h3>
+          <p style="margin:0;color:var(--ink-soft);font-size:14px;">Tap a star below to share your honest feedback.</p>
+
+          <div class="stars" id="starPicker" role="group" aria-label="Rate from 1 to 5 stars">
+            <button class="star-btn" data-star="1" type="button" aria-label="1 star">★</button>
+            <button class="star-btn" data-star="2" type="button" aria-label="2 stars">★</button>
+            <button class="star-btn" data-star="3" type="button" aria-label="3 stars">★</button>
+            <button class="star-btn" data-star="4" type="button" aria-label="4 stars">★</button>
+            <button class="star-btn" data-star="5" type="button" aria-label="5 stars">★</button>
+          </div>
+          <div class="rating-label" id="ratingLabel">Select 1–5 stars</div>
+
+          <div id="reviewResultArea"></div>
+        </div>
+
+        <aside class="card">
+          <h3 style="font-family:var(--font-display);margin:0 0 6px;font-size:22px;">Connected GMB Review Link</h3>
+          <div class="status-pill ok" id="reviewGmbStatus" style="margin-bottom:12px;">✅ Ready</div>
+          <p style="margin:0;font-size:13.5px;color:var(--ink-soft);">Restaurants with consistent 4.5★+ reviews rank higher in Google Maps "near me" searches.</p>
+
+          <div class="how-steps">
+            <div class="how-step">
+              <div class="how-num">1</div>
+              <div>
+                <strong style="font-size:14px;">4 or 5 Stars → Direct Google Review</strong>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Auto-opens your Google Business Profile review box + SEO wording draft.</div>
+              </div>
+            </div>
+            <div class="how-step">
+              <div class="how-num">2</div>
+              <div>
+                <strong style="font-size:14px;">1 to 3 Stars → Owner WhatsApp</strong>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Private recovery before a bad review hurts your rating.</div>
+              </div>
+            </div>
+            <div class="how-step">
+              <div class="how-num">3</div>
+              <div>
+                <strong style="font-size:14px;">Change GMB Link Anytime</strong>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Paste any Google Maps or GMB link in <b>Owner Panel → Profile &amp; GMB</b> — we auto-extract the Place ID!</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="qr-mini-box">
+            <div id="miniReviewQR"></div>
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13.5px;">Review Booster QR</strong>
+              <div style="font-size:12px;color:var(--ink-muted);word-break:break-all;margin:3px 0 8px;" id="miniReviewUrlText"></div>
+              <button class="btn btn-outline btn-sm" id="copyReviewUrlBtn" type="button">Copy Link</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: TABLE QR STANDEE STUDIO ==================== -->
+    <section class="view" id="view-standee" aria-label="Printable Table QR Standee Designer">
+      <div class="section-head">
+        <span class="section-eyebrow">Print-Ready Collateral</span>
+        <h2 class="section-title">Table QR Standee Designer</h2>
+        <p class="section-desc">Generate crisp QR standees for the active restaurant — <b>Full Menu &amp; Order</b>, <b>Smart Google Review</b>, or <b>Direct UPI Payment</b>. Download PNG or print directly.</p>
+      </div>
+
+      <div class="standee-layout">
+        <div class="card standee-controls">
+          <div class="field">
+            <label for="standeePurpose">QR Destination</label>
+            <select id="standeePurpose">
+              <option value="menu">🍽️ Full Menu + WhatsApp Order</option>
+              <option value="review">⭐ Smart Google Review Booster</option>
+              <option value="pay">💳 Direct UPI Payment QR</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="standeeTable">Table / Placement Label</label>
+            <select id="standeeTable">
+              <option value="all">General (All Tables / Counter)</option>
+              <option value="1">Table 1</option>
+              <option value="2">Table 2</option>
+              <option value="3">Table 3</option>
+              <option value="4">Table 4</option>
+              <option value="5">Table 5</option>
+              <option value="6">Table 6</option>
+              <option value="7">Table 7</option>
+              <option value="8">Table 8</option>
+              <option value="9">Table 9</option>
+              <option value="10">Table 10</option>
+              <option value="12">Table 12</option>
+              <option value="15">Table 15</option>
+              <option value="Takeaway Counter">Takeaway Counter</option>
+              <option value="Cash Counter">Cash Counter</option>
+              <option value="VIP Booth">VIP Booth</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Standee Theme</label>
+            <div class="theme-swatches">
+              <button class="theme-btn active" data-theme="luxury" type="button">
+                <div class="swatch-bar" style="background:linear-gradient(90deg,#1E1915,#D9A441);"></div>
+                Gold Dark
+              </button>
+              <button class="theme-btn" data-theme="spice" type="button">
+                <div class="swatch-bar" style="background:linear-gradient(90deg,#C2410C,#7C2D12);"></div>
+                Spice Warm
+              </button>
+              <button class="theme-btn" data-theme="minimal" type="button">
+                <div class="swatch-bar" style="background:linear-gradient(90deg,#FFFFFF,#1E1915);border:1px solid #ddd;"></div>
+                Minimal
+              </button>
+            </div>
+          </div>
+
+          <div class="field" id="standeeUrlField">
+            <label for="standeeBaseUrl">Live Website URL (encoded in QR)</label>
+            <input id="standeeBaseUrl" type="url" placeholder="https://khanaqr.in/" />
+            <small style="color:var(--ink-muted);font-size:11.5px;">Each restaurant automatically appends <code>?store=slug</code> so its own menu opens!</small>
+          </div>
+
+          <div class="field">
+            <label for="standeeHeadline">Headline Text</label>
+            <input id="standeeHeadline" type="text" value="Scan to View Menu &amp; Order" />
+          </div>
+
+          <div class="field">
+            <label for="standeeCta">Sub-text / Call to Action</label>
+            <input id="standeeCta" type="text" value="No app download · Instant WhatsApp order" />
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="standeeWifiName">Wi-Fi Name (optional)</label>
+              <input id="standeeWifiName" type="text" placeholder="CafeGuest_5G" />
+            </div>
+            <div class="field">
+              <label for="standeeWifiPass">Wi-Fi Password</label>
+              <input id="standeeWifiPass" type="text" placeholder="freshfood123" />
+            </div>
+          </div>
+        </div>
+
+        <div class="standee-stage">
+          <div class="standee-card theme-luxury" id="standeePreview">
+            <div class="standee-table-badge" id="spBadge">SCAN &amp; ORDER</div>
+            <h3 class="standee-brand" id="spBrand">Spice Courtyard</h3>
+            <p class="standee-sub" id="spCuisine">North Indian · Tandoor · Café</p>
+            <div class="standee-qr-frame" id="spQR"></div>
+            <h4 class="standee-headline" id="spHeadline">Scan to View Menu &amp; Order</h4>
+            <p class="standee-cta" id="spCta">No app download · Instant WhatsApp order</p>
+            <div class="standee-features" id="spFeatures">
+              <span>📸 Photo Menu</span>
+              <span>💬 WhatsApp Order</span>
+              <span>⭐ Google Review</span>
+            </div>
+            <div class="standee-wifi" id="spWifi" style="display:none;"></div>
+            <div class="standee-footer" id="spFooter">Powered by KhanaQR.in · 0% Commission</div>
+          </div>
+
+          <div class="standee-actions">
+            <button class="btn btn-primary" id="downloadStandeeBtn" type="button">⬇ Download High-Res PNG</button>
+            <button class="btn btn-dark" id="printStandeeBtn" type="button">🖨 Print Standee</button>
+            <button class="btn btn-outline" id="copyStandeeUrlBtn" type="button">Copy QR Link</button>
+          </div>
+          <div style="font-size:12px;color:var(--ink-soft);text-align:center;max-width:460px;">
+            Encoded: <code id="spEncodedUrl" style="word-break:break-all;background:rgba(255,255,255,.7);padding:2px 6px;border-radius:6px;"></code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: OWNER PANEL (PROFESSIONAL SAAS) ==================== -->
+    <section class="view" id="view-admin" aria-label="Owner Admin Panel">
+      <div class="section-head" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;">
+        <div>
+          <span class="section-eyebrow">KhanaQR Multi-Restaurant Studio</span>
+          <h2 class="section-title">Owner Panel — <span id="adminStoreName">Spice Courtyard</span></h2>
+          <p class="section-desc">Add unlimited restaurants &amp; cafés, upload your GPay/PhonePe QR photo (auto-captured!), paste any GMB link, edit menu cards &amp; photos, and export a live client site.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="addRestaurantTopBtn" type="button">+ New Restaurant / Café</button>
+          <button class="btn btn-outline btn-sm" id="switchStoreTopBtn" type="button">Switch Store</button>
+        </div>
+      </div>
+
+      <!-- Simple Owner-Friendly Metrics -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Menu Views</div>
+          <div class="stat-val" id="statViews">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">WhatsApp Orders</div>
+          <div class="stat-val" id="statOrders">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">4–5★ Google Clicks</div>
+          <div class="stat-val" id="statHappyReviews">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Private Feedback Caught</div>
+          <div class="stat-val" id="statPrivateFeedback">0</div>
+        </div>
+      </div>
+
+      <!-- Sub-tabs inside Owner Panel -->
+      <div class="admin-subtabs" role="tablist" aria-label="Owner Panel Sections">
+        <button class="subtab active" data-subtab="profile" type="button">🏪 Profile &amp; GMB</button>
+        <button class="subtab" data-subtab="payment" type="button">💳 Payment QR &amp; UPI</button>
+        <button class="subtab" data-subtab="menu" type="button">🍽 Menu Card &amp; Photos</button>
+        <button class="subtab" data-subtab="deploy" type="button">🚀 Live Links &amp; Export</button>
+      </div>
+
+      <!-- SUB-TAB 1: PROFILE & GMB -->
+      <div class="subpanel active" id="subpanel-profile">
+        <div class="admin-grid">
+          <div class="card">
+            <h3 class="card-title">Restaurant / Café Details</h3>
+            <form id="profileForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="cfgName">Restaurant / Café Name</label>
+                  <input id="cfgName" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="cfgSlug">URL Slug (unique ID)</label>
+                  <input id="cfgSlug" type="text" required placeholder="spice-courtyard" />
+                </div>
+                <div class="field full">
+                  <label for="cfgTagline">Short Tagline</label>
+                  <input id="cfgTagline" type="text" />
+                </div>
+                <div class="field">
+                  <label for="cfgCuisine">Cuisine Types</label>
+                  <input id="cfgCuisine" type="text" placeholder="North Indian · Café" />
+                </div>
+                <div class="field">
+                  <label for="cfgAccent">Brand Color</label>
+                  <input id="cfgAccent" type="color" style="height:40px;padding:3px;" />
+                </div>
+                <div class="field">
+                  <label for="cfgWhatsapp">Owner WhatsApp Number (with 91)</label>
+                  <input id="cfgWhatsapp" type="text" placeholder="919876543210" required />
+                </div>
+                <div class="field">
+                  <label for="cfgHours">Opening Hours</label>
+                  <input id="cfgHours" type="text" placeholder="11:30 AM – 11:30 PM" />
+                </div>
+                <div class="field full">
+                  <label for="cfgAddress">Full Address / Locality (Local SEO)</label>
+                  <input id="cfgAddress" type="text" />
+                </div>
+                <div class="field full">
+                  <label for="cfgAgency">Footer / Agency Branding</label>
+                  <input id="cfgAgency" type="text" placeholder="Powered by KhanaQR.in" />
+                </div>
+                <div class="field full">
+                  <label for="cfgLogoImg">Logo Image (optional URL or upload)</label>
+                  <div class="input-with-btn">
+                    <input id="cfgLogoImg" type="text" placeholder="https://... or upload logo" />
+                    <label class="btn btn-outline btn-sm" style="margin:0;white-space:nowrap;">
+                      📷 Upload
+                      <input id="cfgLogoFile" type="file" accept="image/*" hidden />
+                    </label>
+                  </div>
+                </div>
+                <div class="field full">
+                  <label for="cfgHeroImg">Hero Banner Photo (URL or upload)</label>
+                  <div class="input-with-btn">
+                    <input id="cfgHeroImg" type="text" placeholder="https://... or upload banner" />
+                    <label class="btn btn-outline btn-sm" style="margin:0;white-space:nowrap;">
+                      📷 Upload
+                      <input id="cfgHeroFile" type="file" accept="image/*" hidden />
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit" style="width:100%;">Save Restaurant Profile</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Smart GMB / Google Review Auto-Setup</h3>
+            <p style="font-size:13px;color:var(--ink-soft);margin:0 0 12px;">
+              Paste <b>ANY</b> Google My Business (GMB) link, Google Maps link, or <b>Place ID</b> below. KhanaQR auto-extracts the Place ID and builds a direct 1-tap Review popup link!
+            </p>
+            <div class="field">
+              <label for="gmbRawInput">Paste GMB / Google Maps Link or Place ID</label>
+              <textarea id="gmbRawInput" placeholder="Example: https://g.page/r/CXXX/review  OR  https://maps.google.com/?q=...&placeid=ChIJ...  OR  ChIJ..."></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              <button class="btn btn-primary btn-sm" id="autoParseGmbBtn" type="button">⚡ Auto-Convert to Review Link</button>
+              <a class="btn btn-outline btn-sm" id="testGmbLinkBtn" href="#" target="_blank" rel="noopener">Test Link ↗</a>
+            </div>
+            <div id="gmbParseResult" class="status-box" style="display:none;"></div>
+
+            <div class="field" style="margin-top:14px;">
+              <label for="cfgReviewUrl">Active Direct Google Review URL</label>
+              <input id="cfgReviewUrl" type="url" placeholder="https://g.page/r/XXXX/review" />
+            </div>
+
+            <div class="tip-box">
+              <strong>💡 Google Review Link kahan se mile?</strong>
+              <ol style="margin:6px 0 0;padding-left:18px;font-size:12.5px;">
+                <li>Google pe apna restaurant name search karo (owner login se).</li>
+                <li><b>"Ask for reviews"</b> button pe click karo.</li>
+                <li>Copy link karke upar box mein paste kar do — 100% automatic connect ho jayega!</li>
+              </ol>
+            </div>
+
+            <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span style="font-size:12.5px;color:var(--ink-muted);">Manage this restaurant</span>
+              <button class="btn btn-outline btn-sm" id="deleteStoreBtn" type="button" style="color:var(--nonveg);border-color:#FECACA;">Delete This Store</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: PAYMENT QR & UPI -->
+      <div class="subpanel" id="subpanel-payment">
+        <div class="admin-grid">
+          <div class="card">
+            <h3 class="card-title">Upload Your GPay / PhonePe / Paytm QR Photo</h3>
+            <p style="font-size:13px;color:var(--ink-soft);margin:0 0 14px;">
+              Apne shop ka GPay / PhonePe / Paytm / BharatPe QR screenshot ya photo upload karo — KhanaQR <b>automatically QR scan karke UPI ID capture</b> kar lega aur checkout mein customer ko dikhayega!
+            </p>
+
+            <label class="qr-dropzone" id="qrDropzone">
+              <input type="file" id="payQrFileInput" accept="image/*" hidden />
+              <div class="dropzone-icon">📲</div>
+              <strong>Tap to Upload QR Photo / Screenshot</strong>
+              <span>PNG, JPG, WebP · Auto-scans UPI ID instantly</span>
+            </label>
+
+            <div id="qrScanStatus" class="status-box" style="display:none;margin-top:12px;"></div>
+
+            <div id="uploadedPayQrWrap" style="display:none;margin-top:14px;text-align:center;">
+              <img id="uploadedPayQrImg" alt="Uploaded Payment QR" style="max-width:220px;margin:0 auto 10px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:8px;" />
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" id="rescanPayQrBtn" type="button">🔄 Re-Scan Photo</button>
+                <button class="btn btn-outline btn-sm" id="removePayQrBtn" type="button" style="color:var(--nonveg);">Remove Photo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Mobile Number → Direct UPI Payment</h3>
+            <p style="font-size:13px;color:var(--ink-soft);margin:0 0 14px;">
+              QR photo nahi hai? Bas apna <b>GPay / PhonePe / Paytm se linked mobile number</b> daal do — customer checkout pe seedha 1-tap payment kar sakega!
+            </p>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="cfgUpiMobile">UPI Linked Mobile Number (10 digits)</label>
+                <input id="cfgUpiMobile" type="tel" maxlength="10" placeholder="9876543210" />
+              </div>
+              <div class="field">
+                <label for="cfgPayeeName">Account / Payee Name</label>
+                <input id="cfgPayeeName" type="text" placeholder="Spice Courtyard" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Tap Connected App to Build UPI ID</label>
+              <div class="upi-app-chips">
+                <button class="app-chip" data-handle="@ybl" type="button">🟣 PhonePe (@ybl)</button>
+                <button class="app-chip" data-handle="@okaxis" type="button">🔵 GPay (@okaxis)</button>
+                <button class="app-chip" data-handle="@okhdfcbank" type="button">🔵 GPay (@okhdfc)</button>
+                <button class="app-chip" data-handle="@okicici" type="button">🔵 GPay (@okicici)</button>
+                <button class="app-chip" data-handle="@paytm" type="button">🩵 Paytm (@paytm)</button>
+                <button class="app-chip" data-handle="@upi" type="button">🟢 BHIM (@upi)</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="cfgUpi">Final Active UPI ID (Auto-filled or Manual)</label>
+              <input id="cfgUpi" type="text" placeholder="9876543210@ybl or shopname@okaxis" />
+            </div>
+
+            <div style="display:flex;align-items:center;gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px;">
+              <div id="adminUpiLiveQr" style="background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line);flex-shrink:0;"></div>
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:13.5px;">Live Customer Payment Preview</strong>
+                <div style="font-size:12px;color:var(--ink-soft);word-break:break-all;" id="adminUpiPreviewText">Enter mobile or upload QR</div>
+                <div style="font-size:11.5px;color:var(--veg);font-weight:600;margin-top:4px;">0% fee · Money goes directly to owner bank</div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" id="savePaymentBtn" type="button" style="width:100%;">Save Payment Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3: MENU CARD & PHOTOS -->
+      <div class="subpanel" id="subpanel-menu">
+        <div class="admin-grid">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+              <h3 class="card-title" style="margin:0;">Add / Edit Dish</h3>
+              <button class="btn btn-outline btn-sm" id="clearItemFormBtn" type="button">+ New Dish</button>
+            </div>
+
+            <form id="itemForm">
+              <input type="hidden" id="itemId" />
+              <div class="form-grid">
+                <div class="field">
+                  <label for="itemName">Dish Name</label>
+                  <input id="itemName" type="text" required placeholder="Paneer Tikka Masala" />
+                </div>
+                <div class="field">
+                  <label for="itemPrice">Price (₹)</label>
+                  <input id="itemPrice" type="number" min="1" required placeholder="299" />
+                </div>
+                <div class="field">
+                  <label for="itemCategory">Category</label>
+                  <input id="itemCategory" type="text" required placeholder="Main Course" list="catSuggestions" />
+                  <datalist id="catSuggestions">
+                    <option value="Starters"></option>
+                    <option value="Main Course"></option>
+                    <option value="Biryani &amp; Rice"></option>
+                    <option value="Pizza &amp; Café"></option>
+                    <option value="Snacks &amp; Rolls"></option>
+                    <option value="Beverages"></option>
+                    <option value="Desserts"></option>
+                  </datalist>
+                </div>
+                <div class="field">
+                  <label for="itemVeg">Type</label>
+                  <select id="itemVeg">
+                    <option value="veg">Veg</option>
+                    <option value="nonveg">Non-Veg</option>
+                  </select>
+                </div>
+                <div class="field full">
+                  <label for="itemDesc">Short Description</label>
+                  <input id="itemDesc" type="text" placeholder="Char-grilled cottage cheese in creamy tomato gravy" />
+                </div>
+                <div class="field full">
+                  <label for="itemImage">Dish Photo (URL or upload from Gallery/Camera)</label>
+                  <div class="input-with-btn">
+                    <input id="itemImage" type="text" placeholder="https://... or upload photo" />
+                    <label class="btn btn-outline btn-sm" style="margin:0;white-space:nowrap;">
+                      📷 Photo
+                      <input id="itemFileInput" type="file" accept="image/*" hidden />
+                    </label>
+                  </div>
+                </div>
+                <div class="field full" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:6px;">
+                  <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+                    <input id="itemBestseller" type="checkbox" style="width:auto;" /> 🔥 Bestseller
+                  </label>
+                  <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+                    <input id="itemInStock" type="checkbox" checked style="width:auto;" /> ✅ In Stock
+                  </label>
+                </div>
+              </div>
+              <button class="btn btn-dark" id="saveItemBtn" type="submit" style="width:100%;">Add Dish to Menu</button>
+            </form>
+
+            <!-- Physical Menu Card Photo Uploader -->
+            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);">
+              <h4 style="margin:0 0 4px;font-size:15px;">Physical Printed Menu Card Photos</h4>
+              <p style="margin:0 0 10px;font-size:12.5px;color:var(--ink-soft);">Apne real paper menu card ki photos upload karo — customers Menu tab mein <b>"🖼 Menu Photos"</b> button se zoom karke dekh sakte hain!</p>
+              <label class="btn btn-outline btn-sm" style="margin:0;">
+                📸 Upload Menu Card Page Photo
+                <input id="menuCardPhotoInput" type="file" accept="image/*" multiple hidden />
+              </label>
+              <div class="menu-card-thumbs" id="adminMenuCardThumbs"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Active Menu Items (<span id="adminItemCount">0</span>)</h3>
+            <div class="admin-item-list" id="adminItemList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 4: LIVE LINKS, SEO & EXPORT -->
+      <div class="subpanel" id="subpanel-deploy">
+        <div class="admin-grid">
+          <div class="card">
+            <h3 class="card-title">Ready Shareable Links</h3>
+            <p style="font-size:13px;color:var(--ink-soft);margin:0 0 12px;">Har restaurant ko uska unique link milta hai — seedha WhatsApp, Instagram Bio, aur Google Business Profile pe lagao!</p>
+            <div id="shareLinksBox" class="share-links-box"></div>
+
+            <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+              <h4 style="margin:0 0 6px;font-size:15px;">⚡ Export &amp; Go Live For ALL Customers</h4>
+              <p style="margin:0 0 12px;font-size:12.5px;color:var(--ink-soft);">
+                Browser changes sirf aapke device pe save hote hain. <b>Download Client HTML</b> dabane se ek single ready file banegi jisme is restaurant ka pura menu, photos, UPI QR aur GMB link permanent save hoga — use <b>Netlify Drop</b> pe daalte hi sab customers ko LIVE dikhega!
+              </p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="exportStandaloneBtn" type="button">⚡ Download Live Client HTML</button>
+                <button class="btn btn-outline btn-sm" id="exportConfigBtn" type="button">Export JSON Backup</button>
+                <label class="btn btn-outline btn-sm" style="margin:0;">
+                  Import JSON
+                  <input type="file" id="importConfigInput" accept="application/json" hidden />
+                </label>
+                <button class="btn btn-outline btn-sm" id="resetDemoBtn" type="button">Reset Demo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Auto-Generated Local SEO Schema (JSON-LD)</h3>
+            <p style="margin:0 0 8px;font-size:12.5px;color:var(--ink-muted);">Already injected into page <code>&lt;head&gt;</code> for Google rich results &amp; Maps relevance.</p>
+            <pre class="seo-box" id="seoPreview"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Mobile Cart Bar (only visible on Menu tab) -->
+  <div class="floating-cart" id="floatingCart">
+    <div>
+      <div style="font-size:13px;font-weight:700;"><span id="floatCount">0 items</span> · ₹<span id="floatTotal">0</span></div>
+      <div style="font-size:11px;opacity:.78;">0% commission · Direct WhatsApp order</div>
+    </div>
+    <button class="btn btn-whatsapp btn-sm" id="floatOpenCartBtn" type="button">View Cart →</button>
+  </div>
+
+  <!-- Cart & Direct WhatsApp Ordering + UPI Payment Drawer -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Direct WhatsApp Order Cart" inert>
+    <div class="drawer-header">
+      <h2>Your Order</h2>
+      <button class="icon-btn" id="closeCartBtn" type="button" aria-label="Close Cart">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div id="cartItemsList"></div>
+
+      <div id="checkoutFormWrap" style="display:none;">
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-mode="dinein" type="button">🍽 Dine-In</button>
+          <button class="mode-tab" data-mode="pickup" type="button">🛍 Pickup</button>
+          <button class="mode-tab" data-mode="delivery" type="button">🛵 Delivery</button>
+        </div>
+
+        <div class="field" id="tableNumField">
+          <label for="orderTable">Table Number</label>
+          <input id="orderTable" type="text" placeholder="e.g. Table 4" />
+        </div>
+
+        <div class="field">
+          <label for="orderName">Your Name</label>
+          <input id="orderName" type="text" placeholder="Rahul Sharma" />
+        </div>
+
+        <div class="field">
+          <label for="orderPhone">Phone Number (optional)</label>
+          <input id="orderPhone" type="tel" placeholder="+91 98765 43210" />
+        </div>
+
+        <div class="field" id="addressField" style="display:none;">
+          <label for="orderAddress">Delivery Address</label>
+          <textarea id="orderAddress" placeholder="House/Flat No., Street, Landmark"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="orderNotes">Cooking Notes / Custom Request</label>
+          <input id="orderNotes" type="text" placeholder="Less spicy, extra chutney, happy birthday..." />
+        </div>
+
+        <!-- Direct UPI Payment Section -->
+        <div class="pay-card" id="checkoutPayCard">
+          <div class="pay-card-head">
+            <div>
+              <strong>Pay Directly — 0% Extra Fee</strong>
+              <div style="font-size:12px;color:var(--ink-soft);" id="upiIdDisplay">spicecourtyard@upi</div>
+              <div style="font-size:11.5px;color:var(--ink-muted);" id="upiMobileDisplay"></div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="copyUpiBtn" type="button">Copy UPI</button>
+          </div>
+
+          <!-- 1-Tap Payment App Deep Links -->
+          <div class="pay-apps-row" id="payAppsRow">
+            <a class="pay-app-btn" id="payGpayBtn" href="#">GPay</a>
+            <a class="pay-app-btn" id="payPhonepeBtn" href="#">PhonePe</a>
+            <a class="pay-app-btn" id="payPaytmBtn" href="#">Paytm</a>
+            <a class="pay-app-btn primary" id="payAnyUpiBtn" href="#">Any UPI</a>
+          </div>
+
+          <div class="pay-qr-toggle-row">
+            <button class="btn btn-outline btn-sm" id="toggleUpiQrBtn" type="button">Show Payment QR (₹<span id="qrBtnAmt">0</span>)</button>
+            <button class="btn btn-outline btn-sm" id="showOwnerQrBtn" type="button" style="display:none;">Show Owner QR Photo</button>
+          </div>
+
+          <div id="upiQrWrap" style="display:none;text-align:center;margin-top:10px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;">
+            <div id="upiQrSvg" style="display:inline-block;"></div>
+            <div style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;">Scan with GPay / PhonePe / Paytm (exact amount pre-filled!)</div>
+          </div>
+
+          <div id="ownerQrWrap" style="display:none;text-align:center;margin-top:10px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;">
+            <img id="checkoutOwnerQrImg" alt="Restaurant Payment QR" style="max-width:200px;margin:0 auto;border-radius:10px;" />
+            <div style="font-size:11.5px;color:var(--ink-muted);margin-top:6px;">Scan restaurant's official QR &amp; enter <b>₹<span id="ownerQrAmt">0</span></b></div>
+          </div>
+
+          <div class="field" style="margin:12px 0 0;">
+            <label for="paymentStatusSelect">Payment Status</label>
+            <select id="paymentStatusSelect">
+              <option value="Pay Cash / On Table">💵 Cash / Pay on Table</option>
+              <option value="Paid via UPI (Screenshot attached)">✅ Paid via UPI (GPay / PhonePe / Paytm)</option>
+              <option value="Will Pay via UPI on Delivery">📱 Will Pay UPI on Delivery</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Customer Photo Note (payment screenshot or custom dish/cake reference) -->
+        <div class="field" style="margin-top:12px;">
+          <label>Attach Reference / Payment Screenshot (optional)</label>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label class="btn btn-outline btn-sm" style="margin:0;">
+              📷 Choose Photo
+              <input type="file" id="custPhotoInput" accept="image/*" hidden />
+            </label>
+            <span id="custPhotoHint" style="font-size:11.5px;color:var(--ink-muted);">Preview saved; attach inside WhatsApp chat too.</span>
+          </div>
+          <div id="custPhotoPreviewWrap" style="display:none;margin-top:8px;">
+            <img id="custPhotoPreview" alt="Customer attachment preview" style="max-height:110px;border-radius:10px;border:1px solid var(--line);" />
+            <button class="btn btn-outline btn-sm" id="removeCustPhotoBtn" type="button" style="margin-top:6px;">Remove</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <div class="total-row">
+        <span>Total Payable</span>
+        <span style="font-size:20px;">₹<span id="cartTotal">0</span></span>
+      </div>
+      <div class="savings-note" id="savingsNote">You &amp; the restaurant save ~₹0 in app commissions!</div>
+      <button class="btn btn-whatsapp" id="sendWhatsappOrderBtn" type="button" style="width:100%;padding:13px;">
+        💬 Send Order on WhatsApp
+      </button>
+    </div>
+  </aside>
+
+  <!-- Store Switcher / Add New Restaurant Modal -->
+  <div class="modal-backdrop" id="storeModalBackdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="storeModalTitle">
+      <div class="modal-head">
+        <h3 id="storeModalTitle">Switch or Add Restaurant / Café</h3>
+        <button class="icon-btn" id="closeStoreModalBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="store-list" id="storeList"></div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;" />
+
+        <h4 style="margin:0 0 10px;font-family:var(--font-display);font-size:19px;">+ Add New Restaurant / Café</h4>
+        <form id="newStoreForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="nsName">Restaurant / Café Name *</label>
+              <input id="nsName" type="text" required placeholder="Café Aroma" />
+            </div>
+            <div class="field">
+              <label for="nsCuisine">Cuisine / Type</label>
+              <input id="nsCuisine" type="text" placeholder="Café · Coffee · Fast Food" />
+            </div>
+            <div class="field">
+              <label for="nsWhatsapp">WhatsApp / UPI Mobile *</label>
+              <input id="nsWhatsapp" type="tel" required placeholder="919876543210" />
+            </div>
+            <div class="field">
+              <label for="nsUpiApp">Default UPI Handle</label>
+              <select id="nsUpiApp">
+                <option value="@ybl">PhonePe (@ybl)</option>
+                <option value="@okaxis">GPay (@okaxis)</option>
+                <option value="@okhdfcbank">GPay (@okhdfcbank)</option>
+                <option value="@paytm">Paytm (@paytm)</option>
+                <option value="@upi">BHIM / Any (@upi)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="nsAddress">City / Address</label>
+              <input id="nsAddress" type="text" placeholder="MG Road, Jaipur" />
+            </div>
+            <div class="field full">
+              <label for="nsGmb">GMB / Google Review Link (optional)</label>
+              <input id="nsGmb" type="text" placeholder="Paste any Google Maps or GMB link" />
+            </div>
+            <div class="field full">
+              <label>Upload Payment QR Photo (optional — auto-captures UPI ID!)</label>
+              <label class="btn btn-outline btn-sm" style="margin:0;">
+                📲 Upload GPay/PhonePe QR
+                <input id="nsQrFile" type="file" accept="image/*" hidden />
+              </label>
+              <span id="nsQrStatus" style="font-size:12px;color:var(--veg);margin-left:8px;"></span>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit" style="width:100%;">Create Restaurant &amp; Generate QR</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Physical Menu Card Photos Lightbox -->
+  <div class="modal-backdrop" id="menuCardModalBackdrop">
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-label="Menu Card Photos">
+      <div class="modal-head">
+        <h3 id="menuCardModalTitle">Original Menu Card</h3>
+        <button class="icon-btn" id="closeMenuCardModalBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="menuCardModalGallery"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div><strong id="footerRestName">Spice Courtyard</strong> · <span id="footerAddress">Connaught Place, New Delhi</span></div>
+    <div id="footerAgency">Powered by KhanaQR.in · 0% Commission</div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script id="khanaqr-baked-state" type="application/json"></script>
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

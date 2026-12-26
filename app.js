@@ -1,0 +1,2100 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'khanaqr_multi_v2';
+  const STATS_KEY = 'khanaqr_stats_v2';
+
+  // Fallback SVG placeholder (works 100% offline)
+  function fallbackImg(title, bg = '#3A2618') {
+    const safe = String(title || 'Dish').replace(/[<>&'"]/g, '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg}"/><stop offset="100%" stop-color="#1E1915"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><circle cx="300" cy="175" r="58" fill="rgba(255,255,255,0.12)"/><text x="300" y="190" text-anchor="middle" font-size="48" fill="#FAF6F0">🍽</text><text x="300" y="285" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#FAF6F0">${safe}</text></svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  function makeSlug(str) {
+    return String(str || 'restaurant')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'store-' + Date.now();
+  }
+
+  const DEFAULT_APP_STATE = {
+    activeStoreId: 'spice-courtyard',
+    stores: [
+      {
+        id: 'spice-courtyard',
+        restaurant: {
+          name: 'Spice Courtyard',
+          slug: 'spice-courtyard',
+          tagline: 'Slow-cooked North Indian classics, wood-fired favourites & crafted drinks — served fresh to your table or doorstep.',
+          cuisine: 'North Indian · Tandoor · Family Dining',
+          whatsapp: '919876543210',
+          upiMobile: '9876543210',
+          payeeName: 'Spice Courtyard',
+          upiId: '9876543210@ybl',
+          paymentQrImg: '',
+          gmbRaw: '',
+          reviewUrl: 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review',
+          address: 'Block B, Connaught Place, New Delhi',
+          hours: '11:30 AM – 11:30 PM',
+          accent: '#C2410C',
+          logoImg: '',
+          heroImg: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80',
+          agencyCredit: 'Powered by KhanaQR.in · 0% Commission'
+        },
+        menuCardPhotos: [],
+        items: [
+          {
+            id: 'd1',
+            name: 'Paneer Tikka Masala',
+            category: 'Main Course',
+            price: 320,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Smoky tandoor-roasted cottage cheese simmered in velvety tomato-cashew masala.',
+            image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd2',
+            name: 'Classic Butter Chicken',
+            category: 'Main Course',
+            price: 390,
+            veg: false,
+            bestseller: true,
+            inStock: true,
+            desc: 'Char-grilled chicken tikka folded into rich makhani gravy with fenugreek & butter.',
+            image: 'https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd3',
+            name: 'Hyderabadi Chicken Dum Biryani',
+            category: 'Biryani & Rice',
+            price: 360,
+            veg: false,
+            bestseller: true,
+            inStock: true,
+            desc: 'Slow-steamed basmati rice layered with saffron, mint, fried onions & tender chicken. Served with raita.',
+            image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd4',
+            name: 'Royal Veg Thali Combo',
+            category: 'Main Course',
+            price: 340,
+            veg: true,
+            bestseller: false,
+            inStock: true,
+            desc: 'Dal makhani, seasonal sabzi, jeera rice, 2 butter naan, raita & warm gulab jamun.',
+            image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd5',
+            name: 'Spiced Curry & Garlic Naan',
+            category: 'Starters',
+            price: 260,
+            veg: true,
+            bestseller: false,
+            inStock: true,
+            desc: 'Chef-special aromatic spiced curry paired with blistered butter garlic naan.',
+            image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd6',
+            name: 'Steamed Momos Platter',
+            category: 'Starters',
+            price: 190,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Delicate hand-folded dumplings served hot with fiery red garlic chutney & mayo.',
+            image: 'https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd7',
+            name: 'Wood-Fired Margherita Pizza',
+            category: 'Pizza & Café',
+            price: 310,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Hand-stretched sourdough crust, San Marzano tomato sauce, fresh mozzarella & basil.',
+            image: 'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd8',
+            name: 'Classic Iced Cold Coffee',
+            category: 'Beverages',
+            price: 160,
+            veg: true,
+            bestseller: false,
+            inStock: true,
+            desc: 'Double espresso shaken creamy with chilled milk, ice & a drizzle of dark chocolate.',
+            image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'd9',
+            name: 'Warm Chocolate Walnut Brownie',
+            category: 'Desserts',
+            price: 210,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Fudgy dark chocolate brownie baked to order with toasted walnuts & hot fudge sauce.',
+            image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80'
+          }
+        ]
+      },
+      {
+        id: 'cafe-aroma',
+        restaurant: {
+          name: 'Café Aroma',
+          slug: 'cafe-aroma',
+          tagline: 'Freshly brewed espresso, sourdough pizzas & decadent desserts in a cozy corner café.',
+          cuisine: 'Café · Coffee · Pizza · Bakery',
+          whatsapp: '919811122233',
+          upiMobile: '9811122233',
+          payeeName: 'Cafe Aroma',
+          upiId: '9811122233@okaxis',
+          paymentQrImg: '',
+          gmbRaw: '',
+          reviewUrl: 'https://g.page/r/CAFE_AROMA_REVIEW/review',
+          address: 'MI Road, C-Scheme, Jaipur',
+          hours: '9:00 AM – 11:00 PM',
+          accent: '#0F766E',
+          logoImg: '',
+          heroImg: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=1400&q=80',
+          agencyCredit: 'Powered by KhanaQR.in · 0% Commission'
+        },
+        menuCardPhotos: [],
+        items: [
+          {
+            id: 'c1',
+            name: 'Hazelnut Iced Cold Coffee',
+            category: 'Coffee & Drinks',
+            price: 185,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Velvety cold brew blended with roasted hazelnut syrup & chilled cream.',
+            image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'c2',
+            name: 'Artisan Margherita Pizza',
+            category: 'Wood-Fired Pizza',
+            price: 295,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Blistered crust topped with fresh mozzarella, tangy tomato & sweet basil.',
+            image: 'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'c3',
+            name: 'Crispy Veggie Momos',
+            category: 'Quick Bites',
+            price: 165,
+            veg: true,
+            bestseller: false,
+            inStock: true,
+            desc: 'Steamed or pan-tossed dumplings with spicy house-made garlic dip.',
+            image: 'https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?auto=format&fit=crop&w=800&q=80'
+          },
+          {
+            id: 'c4',
+            name: 'Double Fudge Brownie',
+            category: 'Bakery & Desserts',
+            price: 195,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Rich warm chocolate brownie topped with roasted walnuts & hot ganache.',
+            image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80'
+          }
+        ]
+      }
+    ]
+  };
+
+  let appState = loadAppState();
+  let allStats = loadStats();
+  let cart = {};
+  let activeCategory = 'All';
+  let vegOnly = false;
+  let bestsellerOnly = false;
+  let menuLayout = 'grid';
+  let searchQuery = '';
+  let orderMode = 'dinein';
+  let standeeTheme = 'luxury';
+  let selectedStar = 0;
+  let selectedIssues = new Set();
+  let currentView = 'menu';
+  let customerPhotoData = '';
+  let customerPhotoName = '';
+  let pendingNewStoreQrImg = '';
+  let pendingNewStoreUpi = '';
+  let pendingNewStorePayee = '';
+  let isBakedStandalone = false;
+
+  function loadAppState() {
+    // 1. Check baked state (for standalone exported single-restaurant HTML sites)
+    try {
+      const bakedEl = document.getElementById('khanaqr-baked-state');
+      if (bakedEl && bakedEl.textContent.trim()) {
+        const baked = JSON.parse(bakedEl.textContent);
+        if (baked && Array.isArray(baked.stores) && baked.stores.length) {
+          isBakedStandalone = true;
+          return baked;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Check localStorage
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.stores) && parsed.stores.length) return parsed;
+      }
+    } catch (_) {}
+
+    return JSON.parse(JSON.stringify(DEFAULT_APP_STATE));
+  }
+
+  function saveAppState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (_) {
+      toast('Storage full — try uploading smaller photos or remove unused cards.');
+    }
+  }
+
+  function getActiveStore() {
+    let st = appState.stores.find((s) => s.id === appState.activeStoreId);
+    if (!st) {
+      st = appState.stores[0];
+      appState.activeStoreId = st.id;
+    }
+    if (!Array.isArray(st.menuCardPhotos)) st.menuCardPhotos = [];
+    if (!Array.isArray(st.items)) st.items = [];
+    return st;
+  }
+
+  function loadStats() {
+    try {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return {};
+  }
+
+  function getStoreStats() {
+    const id = getActiveStore().id;
+    if (!allStats[id]) allStats[id] = { views: 0, orders: 0, happyReviews: 0, privateFeedback: 0 };
+    return allStats[id];
+  }
+
+  function bumpStat(key) {
+    const s = getStoreStats();
+    s[key] = (s[key] || 0) + 1;
+    try {
+      localStorage.setItem(STATS_KEY, JSON.stringify(allStats));
+    } catch (_) {}
+    renderStats();
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+  }
+
+  function formatPhone(raw) {
+    return String(raw || '').replace(/[^\d]/g, '');
+  }
+
+  function extract10DigitMobile(raw) {
+    const digits = formatPhone(raw);
+    if (digits.length >= 10) return digits.slice(-10);
+    return digits;
+  }
+
+  function initials(name) {
+    return String(name || 'KQ')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0] || '')
+      .join('')
+      .toUpperCase() || 'KQ';
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2700);
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast(okMsg);
+  }
+
+  function defaultBaseUrl() {
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      return location.origin + location.pathname;
+    }
+    return 'https://khanaqr.in/';
+  }
+
+  function buildStoreUrl(extraParams = {}) {
+    const base = (document.getElementById('standeeBaseUrl')?.value || '').trim() || defaultBaseUrl();
+    const store = getActiveStore();
+    const params = [];
+    if (!isBakedStandalone && appState.stores.length > 1) {
+      params.push(`store=${encodeURIComponent(store.restaurant.slug || store.id)}`);
+    }
+    Object.entries(extraParams).forEach(([k, v]) => {
+      if (v) params.push(`${k}=${encodeURIComponent(v)}`);
+    });
+    if (!params.length) return base;
+    return `${base}${base.includes('?') ? '&' : '?'}${params.join('&')}`;
+  }
+
+  /* ---------------- QR Photo Auto-Capture Decoder ---------------- */
+  function parseUpiPayload(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return null;
+    if (/^upi:\/\//i.test(text)) {
+      try {
+        const qIndex = text.indexOf('?');
+        const query = qIndex >= 0 ? text.slice(qIndex + 1) : '';
+        const params = new URLSearchParams(query);
+        const pa = params.get('pa') || '';
+        const pn = params.get('pn') || '';
+        const mobMatch = pa.match(/^(\d{10})@/);
+        return {
+          raw: text,
+          upiId: pa,
+          payeeName: pn ? decodeURIComponent(pn.replace(/\+/g, ' ')) : '',
+          mobile: mobMatch ? mobMatch[1] : ''
+        };
+      } catch (_) {}
+    }
+    // Check if raw text itself looks like a UPI ID (name@bank)
+    const directMatch = text.match(/([a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,})/);
+    if (directMatch) {
+      const pa = directMatch[1];
+      const mobMatch = pa.match(/^(\d{10})@/);
+      return { raw: text, upiId: pa, payeeName: '', mobile: mobMatch ? mobMatch[1] : '' };
+    }
+    return { raw: text, upiId: '', payeeName: '', mobile: '' };
+  }
+
+  async function decodeQrFromImageDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = async () => {
+        // Method 1: Native BarcodeDetector (Chrome/Edge/Android)
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            const results = await detector.detect(img);
+            if (results && results.length && results[0].rawValue) {
+              return resolve(results[0].rawValue);
+            }
+          } catch (_) {}
+        }
+
+        // Method 2: jsQR fallback on canvas (try multiple scales for crisp detection)
+        if (typeof window.jsQR === 'function') {
+          const scales = [1, 0.7, 1.4, 0.45];
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          for (const s of scales) {
+            const w = Math.max(120, Math.min(1400, Math.round(img.width * s)));
+            const h = Math.max(120, Math.min(1400, Math.round(img.height * s)));
+            canvas.width = w;
+            canvas.height = h;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            try {
+              const imageData = ctx.getImageData(0, 0, w, h);
+              const code = window.jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+              if (code && code.data) return resolve(code.data);
+            } catch (_) {}
+          }
+        }
+        resolve(null);
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  function compressImage(file, maxW = 800, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------------- Smart GMB / Google Review Link Parser ---------------- */
+  function parseGmbLink(input) {
+    const raw = String(input || '').trim();
+    if (!raw) return { ok: false, url: '', note: 'Please paste a Google Review, Google Maps, or Place ID link.' };
+
+    // 1. Direct g.page/r/.../review link
+    if (/g\.page\/r\//i.test(raw)) {
+      const clean = raw.replace(/\/+$/, '');
+      const finalUrl = /\/review$/i.test(clean) ? clean : `${clean}/review`;
+      return { ok: true, url: finalUrl, note: 'Direct Google Review link detected & ready!' };
+    }
+
+    // 2. Direct writereview URL with placeid
+    if (/writereview/i.test(raw) && /placeid=/i.test(raw)) {
+      return { ok: true, url: raw, note: 'Direct Google Review popup link verified!' };
+    }
+
+    // 3. Extract Place ID (ChIJ...) from any URL or raw string
+    const pidParam = raw.match(/[?&](?:placeid|place_id|query_place_id)=([A-Za-z0-9_-]+)/i);
+    if (pidParam && pidParam[1]) {
+      const url = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(pidParam[1])}`;
+      return { ok: true, url, note: `Place ID extracted (${pidParam[1]}) → Converted to direct review link!` };
+    }
+    const rawChij = raw.match(/\b(ChIJ[A-Za-z0-9_-]{15,})\b/);
+    if (rawChij && rawChij[1]) {
+      const url = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(rawChij[1])}`;
+      return { ok: true, url, note: `Place ID detected (${rawChij[1]}) → Converted to direct review link!` };
+    }
+
+    // 4. Generic Google Maps / share URL
+    if (/^https?:\/\/(www\.)?(google\.|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page)/i.test(raw)) {
+      return {
+        ok: true,
+        url: raw,
+        note: 'Google link saved! For the fastest 1-tap review popup, copy the "Ask for reviews" link (g.page/r/...) from your Google Business Profile.'
+      };
+    }
+
+    // 5. Fallback: treat as valid custom URL if http(s)
+    if (/^https?:\/\//i.test(raw)) {
+      return { ok: true, url: raw, note: 'Custom review link saved.' };
+    }
+
+    return { ok: false, url: '', note: 'Could not recognize that link. Paste a full https:// Google link or a ChIJ... Place ID.' };
+  }
+
+  /* ---------------- URL Query Parameters ---------------- */
+  function applyUrlParams() {
+    const params = new URLSearchParams(location.search);
+    const storeSlug = params.get('store');
+    if (storeSlug) {
+      const found = appState.stores.find(
+        (s) => s.id === storeSlug || (s.restaurant.slug || '').toLowerCase() === storeSlug.toLowerCase()
+      );
+      if (found) appState.activeStoreId = found.id;
+    }
+
+    const tbl = params.get('table');
+    if (tbl) {
+      const label = /^\d+$/.test(tbl) ? `Table ${tbl}` : tbl;
+      document.getElementById('tableBannerText').textContent = label;
+      document.getElementById('tableBanner').classList.add('show');
+      document.getElementById('orderTable').value = label;
+      document.getElementById('standeeTable').value = /^\d+$/.test(tbl) ? tbl : 'all';
+    }
+
+    const view = params.get('view');
+    if (view && document.getElementById(`view-${view}`)) {
+      switchView(view);
+    }
+  }
+
+  /* ---------------- Navigation & Store Switching ---------------- */
+  function switchView(viewName) {
+    currentView = viewName;
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
+    const target = document.getElementById(`view-${viewName}`);
+    const tab = document.querySelector(`.nav-tab[data-view="${viewName}"]`);
+    if (target) target.classList.add('active');
+    if (tab) tab.classList.add('active');
+    updateFloatingCartVisibility();
+    if (viewName === 'standee') renderStandee();
+    if (viewName === 'review') renderMiniReviewQR();
+    if (viewName === 'admin') {
+      populateAdminAll();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchSubtab(name) {
+    document.querySelectorAll('.subtab').forEach((b) => b.classList.toggle('active', b.dataset.subtab === name));
+    document.querySelectorAll('.subpanel').forEach((p) => p.classList.toggle('active', p.id === `subpanel-${name}`));
+    if (name === 'deploy') {
+      renderShareLinks();
+      updateSeoSchema();
+    }
+    if (name === 'payment') {
+      renderAdminPaymentPreview();
+    }
+  }
+
+  function switchStore(storeId) {
+    if (!appState.stores.some((s) => s.id === storeId)) return;
+    appState.activeStoreId = storeId;
+    saveAppState();
+    cart = {};
+    activeCategory = 'All';
+    selectedStar = 0;
+    document.getElementById('reviewResultArea').innerHTML = '';
+    document.getElementById('ratingLabel').textContent = 'Select 1–5 stars';
+    document.querySelectorAll('#starPicker .star-btn').forEach((b) => b.classList.remove('lit'));
+    refreshAllViews();
+    closeStoreModal();
+    toast(`Switched to ${getActiveStore().restaurant.name}`);
+  }
+
+  function refreshAllViews() {
+    applyBranding();
+    renderCategories();
+    renderMenu();
+    renderCart();
+    renderMiniReviewQR();
+    renderStandee();
+    populateAdminAll();
+    renderStats();
+  }
+
+  function updateFloatingCartVisibility() {
+    const count = getCartSummary().count;
+    document.getElementById('floatingCart').classList.toggle('show', count > 0 && currentView === 'menu');
+  }
+
+  /* ---------------- Branding & SEO Schema ---------------- */
+  function applyBranding() {
+    const store = getActiveStore();
+    const r = store.restaurant;
+    document.documentElement.style.setProperty('--accent', r.accent || '#C2410C');
+    document.title = `${r.name} — KhanaQR Digital Menu, WhatsApp Order & UPI Pay`;
+
+    const bm = document.getElementById('brandMark');
+    if (r.logoImg) {
+      bm.innerHTML = `<img src="${esc(r.logoImg)}" alt="${esc(r.name)}" />`;
+    } else {
+      bm.textContent = initials(r.name);
+    }
+
+    document.getElementById('topBrandName').textContent = r.name;
+    document.getElementById('storeCountBadge').textContent = appState.stores.length;
+    document.getElementById('adminStoreName').textContent = r.name;
+    document.getElementById('heroTitle').textContent = r.name;
+    document.getElementById('heroTagline').textContent = r.tagline;
+    document.getElementById('heroCuisinePill').textContent = r.cuisine;
+    document.getElementById('heroAddress').textContent = `📍 ${r.address || 'Location'}`;
+    document.getElementById('heroHours').textContent = `🕒 ${r.hours || 'Open Daily'}`;
+    const phoneDigits = formatPhone(r.whatsapp);
+    document.getElementById('heroPhone').textContent = phoneDigits ? `📞 +${phoneDigits}` : '';
+
+    const heroImg = document.getElementById('heroImg');
+    heroImg.onerror = () => { heroImg.src = fallbackImg(r.name, '#2D1E14'); };
+    heroImg.src = r.heroImg || fallbackImg(r.name, '#2D1E14');
+
+    const payPill = document.getElementById('heroPayPill');
+    payPill.style.display = (r.upiId || r.paymentQrImg) ? 'inline-block' : 'none';
+
+    document.getElementById('ctaRestName').textContent = r.name;
+    document.getElementById('reviewRestName').textContent = r.name;
+    document.getElementById('footerRestName').textContent = r.name;
+    document.getElementById('footerAddress').textContent = r.address || '';
+    document.getElementById('footerAgency').textContent = r.agencyCredit || 'Powered by KhanaQR.in · 0% Commission';
+
+    // Menu Card Photos Button visibility
+    const photosCount = (store.menuCardPhotos || []).length;
+    const mcBtn = document.getElementById('openMenuCardsBtn');
+    mcBtn.style.display = photosCount > 0 ? 'inline-flex' : 'none';
+    document.getElementById('menuPhotosCount').textContent = photosCount;
+
+    // Review GMB status badge
+    const gmbBadge = document.getElementById('reviewGmbStatus');
+    const isPlaceholder = !r.reviewUrl || /YOUR_GOOGLE_PLACE_ID|CAFE_AROMA_REVIEW/i.test(r.reviewUrl);
+    gmbBadge.className = `status-pill ${isPlaceholder ? 'warn' : 'ok'}`;
+    gmbBadge.textContent = isPlaceholder ? '⚠ Demo link — update in Owner Panel' : '✅ GMB Review Link Active';
+
+    updateSeoSchema();
+  }
+
+  function updateSeoSchema() {
+    const store = getActiveStore();
+    const r = store.restaurant;
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Restaurant',
+      name: r.name,
+      description: r.tagline,
+      servesCuisine: (r.cuisine || '').split('·').map((s) => s.trim()).filter(Boolean),
+      telephone: r.whatsapp ? `+${formatPhone(r.whatsapp)}` : undefined,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: r.address
+      },
+      openingHours: r.hours,
+      hasMenu: {
+        '@type': 'Menu',
+        hasMenuSection: getCategories().filter((c) => c !== 'All').map((cat) => ({
+          '@type': 'MenuSection',
+          name: cat,
+          hasMenuItem: store.items
+            .filter((it) => it.category === cat)
+            .map((it) => ({
+              '@type': 'MenuItem',
+              name: it.name,
+              description: it.desc,
+              offers: {
+                '@type': 'Offer',
+                price: String(it.price),
+                priceCurrency: 'INR'
+              }
+            }))
+        }))
+      }
+    };
+    const json = JSON.stringify(schema, null, 2);
+    const el = document.getElementById('seo-schema');
+    if (el) el.textContent = json;
+    const pre = document.getElementById('seoPreview');
+    if (pre) pre.textContent = json;
+  }
+
+  /* ---------------- Menu Rendering ---------------- */
+  function getCategories() {
+    const set = new Set(['All']);
+    getActiveStore().items.forEach((it) => { if (it.category) set.add(it.category); });
+    return Array.from(set);
+  }
+
+  function renderCategories() {
+    const bar = document.getElementById('categoryBar');
+    const cats = getCategories();
+    if (!cats.includes(activeCategory)) activeCategory = 'All';
+    bar.innerHTML = cats
+      .map((c) => `<button class="cat-chip ${c === activeCategory ? 'active' : ''}" data-cat="${esc(c)}" type="button">${esc(c)}</button>`)
+      .join('');
+    bar.querySelectorAll('.cat-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.cat;
+        renderCategories();
+        renderMenu();
+      });
+    });
+  }
+
+  function renderMenu() {
+    const grid = document.getElementById('menuGrid');
+    grid.classList.toggle('list-mode', menuLayout === 'list');
+    const q = searchQuery.trim().toLowerCase();
+    const list = getActiveStore().items.filter((it) => {
+      if (activeCategory !== 'All' && it.category !== activeCategory) return false;
+      if (vegOnly && !it.veg) return false;
+      if (bestsellerOnly && !it.bestseller) return false;
+      if (q && !(`${it.name} ${it.desc} ${it.category}`.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state"><strong>No dishes found</strong><p style="margin:6px 0 0;font-size:13px;">Try clearing filters or add dishes in <b>Owner Panel → Menu Card &amp; Photos</b>.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((it) => {
+      const qty = cart[it.id] || 0;
+      const inStock = it.inStock !== false;
+      const fb = fallbackImg(it.name);
+      return `
+        <article class="dish-card ${inStock ? '' : 'sold-out'}">
+          <div class="dish-media">
+            <img src="${esc(it.image || fb)}" alt="${esc(it.name)}" loading="lazy" data-fallback="${esc(fb)}" />
+            ${!inStock ? '<span class="dish-tag">Sold Out</span>' : it.bestseller ? '<span class="dish-tag best">🔥 Best</span>' : `<span class="dish-tag">${esc(it.category)}</span>`}
+          </div>
+          <div class="dish-body">
+            <div class="dish-head">
+              <div class="dish-title-wrap">
+                <span class="fssai ${it.veg ? '' : 'nonveg'}" title="${it.veg ? 'Vegetarian' : 'Non-Vegetarian'}"></span>
+                <h3 class="dish-name">${esc(it.name)}</h3>
+              </div>
+            </div>
+            <p class="dish-desc">${esc(it.desc)}</p>
+            <div class="dish-footer">
+              <div class="dish-price">₹${Number(it.price)}</div>
+              ${!inStock
+                ? `<span class="sold-out-pill">Unavailable</span>`
+                : qty > 0
+                  ? `<div class="qty-control">
+                      <button type="button" data-dec="${esc(it.id)}" aria-label="Remove one">−</button>
+                      <span>${qty}</span>
+                      <button type="button" data-inc="${esc(it.id)}" aria-label="Add one">+</button>
+                    </div>`
+                  : `<button class="add-btn" type="button" data-inc="${esc(it.id)}">+ ADD</button>`}
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+
+    grid.querySelectorAll('img[data-fallback]').forEach((img) => {
+      img.addEventListener('error', function onErr() {
+        img.removeEventListener('error', onErr);
+        img.src = img.dataset.fallback;
+      });
+    });
+
+    grid.querySelectorAll('[data-inc]').forEach((b) =>
+      b.addEventListener('click', () => changeQty(b.dataset.inc, 1))
+    );
+    grid.querySelectorAll('[data-dec]').forEach((b) =>
+      b.addEventListener('click', () => changeQty(b.dataset.dec, -1))
+    );
+  }
+
+  /* ---------------- Cart & Direct WhatsApp + UPI Payment ---------------- */
+  function changeQty(id, delta) {
+    const next = (cart[id] || 0) + delta;
+    if (next <= 0) delete cart[id];
+    else cart[id] = next;
+    renderMenu();
+    renderCart();
+  }
+
+  function getCartSummary() {
+    let count = 0;
+    let total = 0;
+    const rows = [];
+    const items = getActiveStore().items;
+    Object.entries(cart).forEach(([id, qty]) => {
+      const it = items.find((x) => x.id === id);
+      if (!it) return;
+      count += qty;
+      const line = Number(it.price) * qty;
+      total += line;
+      rows.push({ item: it, qty, line });
+    });
+    return { count, total, rows };
+  }
+
+  function buildUpiUrl(amount) {
+    const r = getActiveStore().restaurant;
+    const upi = (r.upiId || '').trim();
+    if (!upi) return '';
+    const pn = encodeURIComponent(r.payeeName || r.name || 'Restaurant');
+    const note = encodeURIComponent(`Order at ${r.name}`);
+    const amtPart = amount > 0 ? `&am=${amount}` : '';
+    return `upi://pay?pa=${encodeURIComponent(upi)}&pn=${pn}${amtPart}&cu=INR&tn=${note}`;
+  }
+
+  function renderCart() {
+    const r = getActiveStore().restaurant;
+    const { count, total, rows } = getCartSummary();
+    document.getElementById('cartCount').textContent = count;
+    document.getElementById('floatCount').textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+    document.getElementById('floatTotal').textContent = total;
+    document.getElementById('cartTotal').textContent = total;
+    document.getElementById('qrBtnAmt').textContent = total;
+    document.getElementById('ownerQrAmt').textContent = total;
+
+    const commissionSaved = Math.round(total * 0.25);
+    document.getElementById('savingsNote').textContent =
+      total > 0
+        ? `0% commission · ~₹${commissionSaved} saved vs delivery apps!`
+        : 'Direct order goes straight to the restaurant WhatsApp.';
+
+    updateFloatingCartVisibility();
+    document.getElementById('checkoutFormWrap').style.display = count > 0 ? 'block' : 'none';
+
+    const listEl = document.getElementById('cartItemsList');
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="text-align:center;padding:38px 10px;color:var(--ink-muted);">
+        <div style="font-size:38px;margin-bottom:8px;">🛒</div>
+        <strong>Your cart is empty</strong>
+        <p style="font-size:13px;margin:4px 0 0;">Tap <b>+ ADD</b> on any dish to order directly on WhatsApp.</p>
+      </div>`;
+    } else {
+      listEl.innerHTML = rows.map(({ item, qty, line }) => `
+        <div class="cart-item">
+          <div class="cart-item-meta">
+            <strong>${esc(item.name)}</strong>
+            <span>₹${Number(item.price)} × ${qty} = <b>₹${line}</b></span>
+          </div>
+          <div class="qty-control">
+            <button type="button" data-cdec="${esc(item.id)}">−</button>
+            <span>${qty}</span>
+            <button type="button" data-cinc="${esc(item.id)}">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-cinc]').forEach((b) =>
+        b.addEventListener('click', () => changeQty(b.dataset.cinc, 1))
+      );
+      listEl.querySelectorAll('[data-cdec]').forEach((b) =>
+        b.addEventListener('click', () => changeQty(b.dataset.cdec, -1))
+      );
+    }
+
+    // Update Checkout Payment Card
+    const hasUpi = Boolean((r.upiId || '').trim());
+    const hasQrImg = Boolean(r.paymentQrImg);
+    document.getElementById('checkoutPayCard').style.display = (hasUpi || hasQrImg) ? 'block' : 'none';
+    document.getElementById('upiIdDisplay').textContent = hasUpi ? r.upiId : 'Scan official QR photo below';
+    document.getElementById('upiMobileDisplay').textContent = r.upiMobile ? `Linked Mobile: +91 ${extract10DigitMobile(r.upiMobile)}` : '';
+    document.getElementById('copyUpiBtn').style.display = hasUpi ? 'inline-flex' : 'none';
+    document.getElementById('payAppsRow').style.display = hasUpi ? 'grid' : 'none';
+    document.getElementById('toggleUpiQrBtn').style.display = hasUpi ? 'inline-flex' : 'none';
+    document.getElementById('showOwnerQrBtn').style.display = hasQrImg ? 'inline-flex' : 'none';
+
+    if (hasUpi) {
+      const upiUrl = buildUpiUrl(total);
+      const queryPart = upiUrl.split('?')[1] || '';
+      document.getElementById('payGpayBtn').href = `tez://upi/pay?${queryPart}`;
+      document.getElementById('payPhonepeBtn').href = `phonepe://pay?${queryPart}`;
+      document.getElementById('payPaytmBtn').href = `paytmmp://pay?${queryPart}`;
+      document.getElementById('payAnyUpiBtn').href = upiUrl;
+    }
+
+    if (hasQrImg) {
+      document.getElementById('checkoutOwnerQrImg').src = r.paymentQrImg;
+    }
+
+    if (document.getElementById('upiQrWrap').style.display === 'block' && hasUpi) {
+      renderUpiQr(total);
+    }
+  }
+
+  function renderUpiQr(amount) {
+    const url = buildUpiUrl(amount);
+    if (!url) return;
+    document.getElementById('upiQrSvg').innerHTML = QRKit.toSVG(url, { size: 180, fg: '#1E1915', bg: '#FFFFFF' });
+  }
+
+  function openCart() {
+    document.getElementById('cartBackdrop').classList.add('open');
+    const drawer = document.getElementById('cartDrawer');
+    drawer.removeAttribute('inert');
+    drawer.classList.add('open');
+  }
+
+  function closeCart() {
+    document.getElementById('cartBackdrop').classList.remove('open');
+    const drawer = document.getElementById('cartDrawer');
+    drawer.classList.remove('open');
+    drawer.setAttribute('inert', '');
+  }
+
+  function sendWhatsappOrder() {
+    const r = getActiveStore().restaurant;
+    const { count, total, rows } = getCartSummary();
+    if (!count) {
+      toast('Add at least one dish to order.');
+      return;
+    }
+    const name = document.getElementById('orderName').value.trim();
+    const phone = document.getElementById('orderPhone').value.trim();
+    const table = document.getElementById('orderTable').value.trim();
+    const address = document.getElementById('orderAddress').value.trim();
+    const notes = document.getElementById('orderNotes').value.trim();
+    const payStatus = document.getElementById('paymentStatusSelect').value;
+
+    if (orderMode === 'delivery' && !address) {
+      toast('Please enter your delivery address.');
+      document.getElementById('orderAddress').focus();
+      return;
+    }
+
+    const modeLabel = orderMode === 'dinein' ? 'Dine-In' : orderMode === 'pickup' ? 'Pickup' : 'Home Delivery';
+    const lines = [
+      `🍽 *NEW ORDER — ${r.name}*`,
+      `Mode: *${modeLabel}*${orderMode === 'dinein' && table ? ` (${table})` : ''}`,
+      name ? `Name: ${name}` : null,
+      phone ? `Phone: ${phone}` : null,
+      orderMode === 'delivery' && address ? `Address: ${address}` : null,
+      `--------------------`,
+      ...rows.map((x) => `• ${x.qty} × ${x.item.name} = ₹${x.line}`),
+      `--------------------`,
+      `*Total: ₹${total}*`,
+      `Payment: *${payStatus}*${r.upiId && /UPI/i.test(payStatus) ? ` (${r.upiId})` : ''}`,
+      customerPhotoData ? `Attachment: Customer will share photo (${customerPhotoName || 'image'}) right below!` : null,
+      notes ? `Note: ${notes}` : null,
+      `_Ordered via KhanaQR.in (0% commission)_`
+    ].filter(Boolean);
+
+    const waPhone = formatPhone(r.whatsapp);
+    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+    bumpStat('orders');
+    window.open(waUrl, '_blank', 'noopener');
+    toast(customerPhotoData ? 'WhatsApp opened! Please attach your photo in chat.' : 'Opening WhatsApp with your formatted order!');
+  }
+
+  /* ---------------- Smart Google Review Booster ---------------- */
+  const RATING_TEXTS = {
+    1: 'Oh no — we are really sorry! 😟',
+    2: 'We can definitely do better. 😔',
+    3: 'Thanks for the honest feedback. 🙂',
+    4: 'Glad you enjoyed it! 😊',
+    5: 'Woohoo! You made our day! 🎉'
+  };
+
+  function renderMiniReviewQR() {
+    const url = buildStoreUrl({ view: 'review' });
+    document.getElementById('miniReviewQR').innerHTML = QRKit.toSVG(url, { size: 96, quiet: 2 });
+    document.getElementById('miniReviewUrlText').textContent = url;
+  }
+
+  function selectStar(star) {
+    const r = getActiveStore().restaurant;
+    selectedStar = star;
+    document.querySelectorAll('#starPicker .star-btn').forEach((btn) => {
+      btn.classList.toggle('lit', Number(btn.dataset.star) <= star);
+    });
+    document.getElementById('ratingLabel').textContent = RATING_TEXTS[star] || '';
+    const area = document.getElementById('reviewResultArea');
+
+    if (star >= 4) {
+      const promptText = `Loved the food and quick service at ${r.name}! Definitely recommend trying their bestsellers.`;
+      area.innerHTML = `
+        <div class="review-result happy">
+          <div style="font-size:32px;margin-bottom:6px;">🌟 Thank You!</div>
+          <h4 style="margin:0 0 6px;font-size:18px;">Would you share this on Google?</h4>
+          <p style="margin:0 0 14px;font-size:13.5px;color:var(--ink-soft);">A 10-second Google review helps ${esc(r.name)} reach more food lovers.</p>
+          <div style="background:#fff;border:1px solid #A7F3D0;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;text-align:left;">
+            <strong style="color:var(--ink);display:block;margin-bottom:4px;">Suggested wording (SEO-friendly):</strong>
+            "${esc(promptText)}"
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a class="btn btn-whatsapp" id="goGoogleReviewBtn" href="${esc(r.reviewUrl || '#')}" target="_blank" rel="noopener">⭐ Open Google Review Page</a>
+            <button class="btn btn-outline" id="copyReviewDraftBtn" type="button">Copy Text</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('goGoogleReviewBtn').addEventListener('click', () => {
+        bumpStat('happyReviews');
+        toast('Thank you for supporting us on Google!');
+      });
+      document.getElementById('copyReviewDraftBtn').addEventListener('click', () => {
+        copyText(promptText, 'Review draft copied!');
+      });
+    } else {
+      const issues = ['Slow Service', 'Food Taste', 'Cold Food', 'Billing Issue', 'Cleanliness', 'Order Mix-up'];
+      selectedIssues.clear();
+      area.innerHTML = `
+        <div class="review-result concern">
+          <h4 style="margin:0 0 4px;font-size:17px;">Send Private Feedback to the Owner</h4>
+          <p style="margin:0;font-size:13px;color:var(--ink-soft);">Does not post publicly. Goes straight to the owner's WhatsApp so we can fix it fast.</p>
+          <div class="review-chips">
+            ${issues.map((iss) => `<button class="issue-chip" data-issue="${esc(iss)}" type="button">${esc(iss)}</button>`).join('')}
+          </div>
+          <div class="field">
+            <label for="privFeedbackText">What went wrong?</label>
+            <textarea id="privFeedbackText" placeholder="Share table number or details..."></textarea>
+          </div>
+          <div class="field">
+            <label for="privFeedbackPhone">Your Phone / Name (optional)</label>
+            <input id="privFeedbackPhone" type="text" placeholder="Optional for callback or apology voucher" />
+          </div>
+          <button class="btn btn-primary" id="sendPrivFeedbackBtn" type="button" style="width:100%;">💬 Send Privately to Owner on WhatsApp</button>
+        </div>
+      `;
+      area.querySelectorAll('.issue-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const val = chip.dataset.issue;
+          if (selectedIssues.has(val)) selectedIssues.delete(val);
+          else selectedIssues.add(val);
+          chip.classList.toggle('selected');
+        });
+      });
+      document.getElementById('sendPrivFeedbackBtn').addEventListener('click', () => {
+        const details = document.getElementById('privFeedbackText').value.trim();
+        const contact = document.getElementById('privFeedbackPhone').value.trim();
+        const msg = [
+          `⚠️ *PRIVATE FEEDBACK (${selectedStar}★) — ${r.name}*`,
+          selectedIssues.size ? `Issues: ${Array.from(selectedIssues).join(', ')}` : null,
+          details ? `Details: ${details}` : `Details: Guest rated ${selectedStar} stars.`,
+          contact ? `Guest Contact: ${contact}` : null
+        ].filter(Boolean).join('\n');
+        bumpStat('privateFeedback');
+        window.open(`https://wa.me/${formatPhone(r.whatsapp)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        toast('Sent privately to owner WhatsApp.');
+      });
+    }
+  }
+
+  /* ---------------- Printable Table QR Standee Studio ---------------- */
+  function getStandeePayload() {
+    const purpose = document.getElementById('standeePurpose').value;
+    const tbl = document.getElementById('standeeTable').value;
+    const r = getActiveStore().restaurant;
+    if (purpose === 'pay') {
+      return buildUpiUrl(0) || `upi://pay?pa=yourupi@ybl&pn=${encodeURIComponent(r.name)}&cu=INR`;
+    }
+    const extra = {};
+    if (purpose === 'review') extra.view = 'review';
+    if (tbl && tbl !== 'all') extra.table = tbl;
+    return buildStoreUrl(extra);
+  }
+
+  function renderStandee() {
+    const r = getActiveStore().restaurant;
+    const purpose = document.getElementById('standeePurpose').value;
+    const tbl = document.getElementById('standeeTable').value;
+    const headline = document.getElementById('standeeHeadline').value.trim() || 'Scan to View Menu & Order';
+    const cta = document.getElementById('standeeCta').value.trim() || 'Instant WhatsApp order';
+    const wifiName = document.getElementById('standeeWifiName').value.trim();
+    const wifiPass = document.getElementById('standeeWifiPass').value.trim();
+    const payload = getStandeePayload();
+
+    const card = document.getElementById('standeePreview');
+    card.className = `standee-card theme-${standeeTheme}`;
+    document.getElementById('standeeUrlField').style.display = purpose === 'pay' ? 'none' : 'block';
+
+    const badgeText = tbl === 'all'
+      ? (purpose === 'review' ? 'SHARE A REVIEW' : purpose === 'pay' ? 'SCAN & PAY' : 'SCAN & ORDER')
+      : (/^\d+$/.test(tbl) ? `TABLE ${tbl}` : tbl.toUpperCase());
+
+    document.getElementById('spBadge').textContent = badgeText;
+    document.getElementById('spBrand').textContent = r.name;
+    document.getElementById('spCuisine').textContent = purpose === 'pay' && r.upiId ? `UPI: ${r.upiId}` : r.cuisine;
+    document.getElementById('spHeadline').textContent = headline;
+    document.getElementById('spCta').textContent = cta;
+    document.getElementById('spFooter').textContent = r.agencyCredit || 'Powered by KhanaQR.in · 0% Commission';
+
+    const qrFg = standeeTheme === 'spice' ? '#7C2D12' : '#1E1915';
+    const qrFrame = document.getElementById('spQR');
+    if (purpose === 'pay' && r.paymentQrImg) {
+      qrFrame.innerHTML = `<img src="${esc(r.paymentQrImg)}" alt="Payment QR" style="width:196px;height:196px;object-fit:contain;display:block;border-radius:8px;" />`;
+    } else {
+      qrFrame.innerHTML = QRKit.toSVG(payload, { size: 196, fg: qrFg, bg: '#FFFFFF', quiet: 3 });
+    }
+
+    const feat = document.getElementById('spFeatures');
+    feat.innerHTML = purpose === 'review'
+      ? '<span>⭐ 5-Star Support</span><span>💬 Direct Feedback</span><span>❤ Local Love</span>'
+      : purpose === 'pay'
+        ? '<span>🔵 GPay</span><span>🟣 PhonePe</span><span>🩵 Paytm</span>'
+        : '<span>📸 Photo Menu</span><span>💬 WhatsApp Order</span><span>💳 UPI Pay</span>';
+
+    const wifiEl = document.getElementById('spWifi');
+    if (wifiName) {
+      wifiEl.style.display = 'block';
+      wifiEl.textContent = `📶 Free Wi-Fi: ${wifiName}${wifiPass ? `  |  Pass: ${wifiPass}` : ''}`;
+    } else {
+      wifiEl.style.display = 'none';
+    }
+
+    document.getElementById('spEncodedUrl').textContent = purpose === 'pay' && r.paymentQrImg ? 'Official uploaded payment QR photo' : payload;
+  }
+
+  function downloadStandeePNG() {
+    const r = getActiveStore().restaurant;
+    const purpose = document.getElementById('standeePurpose').value;
+    const tbl = document.getElementById('standeeTable').value;
+    const headline = document.getElementById('standeeHeadline').value.trim() || 'Scan to View Menu & Order';
+    const cta = document.getElementById('standeeCta').value.trim() || 'Instant WhatsApp Order';
+    const wifiName = document.getElementById('standeeWifiName').value.trim();
+    const wifiPass = document.getElementById('standeeWifiPass').value.trim();
+    const payload = getStandeePayload();
+
+    const W = 1020, H = 1480;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const palettes = {
+      luxury: { bg1: '#1E1915', bg2: '#2D231C', border: '#D9A441', ink: '#FAF6F0', badgeBg: '#D9A441', badgeInk: '#1E1915', qrFg: '#1E1915' },
+      spice: { bg1: '#C2410C', bg2: '#7C2D12', border: '#FDBA74', ink: '#FFF7ED', badgeBg: '#FFF7ED', badgeInk: '#9A3412', qrFg: '#7C2D12' },
+      minimal: { bg1: '#FFFFFF', bg2: '#FAF6F0', border: '#1E1915', ink: '#1E1915', badgeBg: '#1E1915', badgeInk: '#FFFFFF', qrFg: '#1E1915' }
+    };
+    const p = palettes[standeeTheme] || palettes.luxury;
+
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, p.bg1);
+    grad.addColorStop(1, p.bg2);
+    ctx.fillStyle = grad;
+    roundRect(ctx, 20, 20, W - 40, H - 40, 56);
+    ctx.fill();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = p.border;
+    ctx.stroke();
+
+    const badgeText = tbl === 'all'
+      ? (purpose === 'review' ? 'SHARE A REVIEW' : purpose === 'pay' ? 'SCAN & PAY' : 'SCAN & ORDER')
+      : (/^\d+$/.test(tbl) ? `TABLE ${tbl}` : tbl.toUpperCase());
+    ctx.font = '800 32px system-ui, Segoe UI, sans-serif';
+    const bw = Math.max(280, ctx.measureText(badgeText).width + 90);
+    ctx.fillStyle = p.badgeBg;
+    roundRect(ctx, (W - bw) / 2, 100, bw, 74, 37);
+    ctx.fill();
+    ctx.fillStyle = p.badgeInk;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, W / 2, 138);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '700 76px Georgia, serif';
+    wrapCenter(ctx, r.name, W / 2, 265, W - 140, 82);
+
+    ctx.globalAlpha = 0.82;
+    ctx.font = '500 32px system-ui, Segoe UI, sans-serif';
+    ctx.fillText(purpose === 'pay' && r.upiId ? `UPI: ${r.upiId}` : r.cuisine, W / 2, 345);
+    ctx.globalAlpha = 1;
+
+    const qrBoxSize = 590;
+    const qrX = (W - qrBoxSize) / 2;
+    const qrY = 420;
+    ctx.fillStyle = '#FFFFFF';
+    roundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize, 42);
+    ctx.fill();
+
+    const finishExport = () => {
+      ctx.fillStyle = p.ink;
+      ctx.font = '800 50px system-ui, Segoe UI, sans-serif';
+      wrapCenter(ctx, headline, W / 2, 1095, W - 140, 58);
+
+      ctx.globalAlpha = 0.88;
+      ctx.font = '500 33px system-ui, Segoe UI, sans-serif';
+      wrapCenter(ctx, cta, W / 2, 1175, W - 140, 42);
+      ctx.globalAlpha = 1;
+
+      ctx.font = '700 26px system-ui, Segoe UI, sans-serif';
+      const featLine = purpose === 'review'
+        ? '★ 5-Star Support   •   Direct Feedback   •   Local Love'
+        : purpose === 'pay'
+          ? 'GPay   •   PhonePe   •   Paytm   •   Any UPI'
+          : 'Photo Menu   •   WhatsApp Order   •   UPI Pay';
+      ctx.fillText(featLine, W / 2, 1258);
+
+      if (wifiName) {
+        ctx.globalAlpha = 0.85;
+        ctx.font = '600 28px system-ui, Segoe UI, sans-serif';
+        ctx.fillText(`Free Wi-Fi: ${wifiName}${wifiPass ? `  |  Pass: ${wifiPass}` : ''}`, W / 2, 1340);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.globalAlpha = 0.65;
+      ctx.font = '500 24px system-ui, Segoe UI, sans-serif';
+      ctx.fillText(r.agencyCredit || 'Powered by KhanaQR.in · 0% Commission', W / 2, 1405);
+      ctx.globalAlpha = 1;
+
+      const a = document.createElement('a');
+      a.download = `${makeSlug(r.name)}-${purpose}-${makeSlug(tbl)}-khanaqr.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      toast('High-res QR Standee PNG downloaded!');
+    };
+
+    if (purpose === 'pay' && r.paymentQrImg) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, qrX + 30, qrY + 30, 530, 530);
+        finishExport();
+      };
+      img.onerror = () => {
+        const qrCanvas = document.createElement('canvas');
+        QRKit.drawToCanvas(qrCanvas, payload, { size: 530, fg: p.qrFg, bg: '#FFFFFF', quiet: 3 });
+        ctx.drawImage(qrCanvas, qrX + 30, qrY + 30, 530, 530);
+        finishExport();
+      };
+      img.src = r.paymentQrImg;
+    } else {
+      const qrCanvas = document.createElement('canvas');
+      QRKit.drawToCanvas(qrCanvas, payload, { size: 530, fg: p.qrFg, bg: '#FFFFFF', quiet: 3 });
+      ctx.drawImage(qrCanvas, qrX + 30, qrY + 30, 530, 530);
+      finishExport();
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function wrapCenter(ctx, text, x, y, maxW, lineH) {
+    const words = String(text).split(' ');
+    let line = '';
+    const lines = [];
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = w;
+      } else line = test;
+    }
+    if (line) lines.push(line);
+    lines.slice(0, 2).forEach((ln, idx) => ctx.fillText(ln, x, y + idx * lineH));
+  }
+
+  /* ---------------- Owner Panel Populate & Actions ---------------- */
+  function renderStats() {
+    const s = getStoreStats();
+    document.getElementById('statViews').textContent = s.views || 0;
+    document.getElementById('statOrders').textContent = s.orders || 0;
+    document.getElementById('statHappyReviews').textContent = s.happyReviews || 0;
+    document.getElementById('statPrivateFeedback').textContent = s.privateFeedback || 0;
+  }
+
+  function populateAdminAll() {
+    const store = getActiveStore();
+    const r = store.restaurant;
+    document.getElementById('cfgName').value = r.name || '';
+    document.getElementById('cfgSlug').value = r.slug || store.id;
+    document.getElementById('cfgTagline').value = r.tagline || '';
+    document.getElementById('cfgCuisine').value = r.cuisine || '';
+    document.getElementById('cfgAccent').value = r.accent || '#C2410C';
+    document.getElementById('cfgWhatsapp').value = r.whatsapp || '';
+    document.getElementById('cfgHours').value = r.hours || '';
+    document.getElementById('cfgAddress').value = r.address || '';
+    document.getElementById('cfgAgency').value = r.agencyCredit || '';
+    document.getElementById('cfgLogoImg').value = r.logoImg || '';
+    document.getElementById('cfgHeroImg').value = r.heroImg || '';
+    document.getElementById('gmbRawInput').value = r.gmbRaw || '';
+    document.getElementById('cfgReviewUrl').value = r.reviewUrl || '';
+    document.getElementById('testGmbLinkBtn').href = r.reviewUrl || '#';
+
+    // Payment tab fields
+    document.getElementById('cfgUpiMobile').value = r.upiMobile || '';
+    document.getElementById('cfgPayeeName').value = r.payeeName || r.name || '';
+    document.getElementById('cfgUpi').value = r.upiId || '';
+    const qrWrap = document.getElementById('uploadedPayQrWrap');
+    if (r.paymentQrImg) {
+      qrWrap.style.display = 'block';
+      document.getElementById('uploadedPayQrImg').src = r.paymentQrImg;
+    } else {
+      qrWrap.style.display = 'none';
+    }
+    renderAdminPaymentPreview();
+    renderAdminItems();
+    renderAdminMenuCardThumbs();
+    renderShareLinks();
+    updateSeoSchema();
+    renderStats();
+  }
+
+  function renderAdminPaymentPreview() {
+    const upi = (document.getElementById('cfgUpi').value || '').trim();
+    const payee = (document.getElementById('cfgPayeeName').value || getActiveStore().restaurant.name).trim();
+    const box = document.getElementById('adminUpiLiveQr');
+    const txt = document.getElementById('adminUpiPreviewText');
+    if (upi) {
+      const uri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&cu=INR`;
+      box.innerHTML = QRKit.toSVG(uri, { size: 86, quiet: 2 });
+      txt.textContent = `${payee} · ${upi}`;
+    } else {
+      box.innerHTML = `<div style="width:86px;height:86px;display:grid;place-items:center;font-size:11px;color:var(--ink-muted);text-align:center;">No UPI ID yet</div>`;
+      txt.textContent = 'Upload a QR photo or pick a mobile + UPI app';
+    }
+  }
+
+  function renderAdminItems() {
+    const items = getActiveStore().items;
+    document.getElementById('adminItemCount').textContent = items.length;
+    const list = document.getElementById('adminItemList');
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-state"><strong>No menu items yet</strong><p style="margin:6px 0 0;font-size:13px;">Add your first dish on the left — upload a photo from phone/PC!</p></div>`;
+      return;
+    }
+    list.innerHTML = items.map((it) => {
+      const fb = fallbackImg(it.name);
+      const inStock = it.inStock !== false;
+      return `
+        <div class="admin-item">
+          <img src="${esc(it.image || fb)}" alt="${esc(it.name)}" data-fb="${esc(fb)}" />
+          <div class="admin-item-info">
+            <strong>${esc(it.name)} ${it.bestseller ? '🔥' : ''} ${inStock ? '' : '<span style="color:var(--nonveg);font-size:11px;">(Sold Out)</span>'}</strong>
+            <span>${esc(it.category)} · ${it.veg ? 'Veg' : 'Non-Veg'} · <b>₹${Number(it.price)}</b></span>
+          </div>
+          <div class="admin-item-actions">
+            <button class="btn btn-outline btn-sm" type="button" data-stock="${esc(it.id)}" title="Toggle In Stock">${inStock ? '✓' : 'Off'}</button>
+            <button class="btn btn-outline btn-sm" type="button" data-edit="${esc(it.id)}">Edit</button>
+            <button class="btn btn-outline btn-sm" type="button" data-del="${esc(it.id)}" style="color:var(--nonveg);">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('img[data-fb]').forEach((img) => {
+      img.addEventListener('error', () => { img.src = img.dataset.fb; }, { once: true });
+    });
+
+    list.querySelectorAll('[data-stock]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const it = getActiveStore().items.find((x) => x.id === b.dataset.stock);
+        if (!it) return;
+        it.inStock = it.inStock === false;
+        saveAppState();
+        renderMenu();
+        renderAdminItems();
+        toast(`${it.name} marked ${it.inStock ? 'In Stock' : 'Sold Out'}.`);
+      })
+    );
+
+    list.querySelectorAll('[data-edit]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const it = getActiveStore().items.find((x) => x.id === b.dataset.edit);
+        if (!it) return;
+        document.getElementById('itemId').value = it.id;
+        document.getElementById('itemName').value = it.name;
+        document.getElementById('itemPrice').value = it.price;
+        document.getElementById('itemCategory').value = it.category;
+        document.getElementById('itemVeg').value = it.veg ? 'veg' : 'nonveg';
+        document.getElementById('itemDesc').value = it.desc;
+        document.getElementById('itemImage').value = it.image || '';
+        document.getElementById('itemBestseller').checked = !!it.bestseller;
+        document.getElementById('itemInStock').checked = it.inStock !== false;
+        document.getElementById('saveItemBtn').textContent = 'Update Dish';
+        document.getElementById('itemName').focus();
+      })
+    );
+
+    list.querySelectorAll('[data-del]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const store = getActiveStore();
+        store.items = store.items.filter((x) => x.id !== b.dataset.del);
+        delete cart[b.dataset.del];
+        saveAppState();
+        renderCategories();
+        renderMenu();
+        renderCart();
+        renderAdminItems();
+        updateSeoSchema();
+        toast('Dish removed from menu.');
+      })
+    );
+  }
+
+  function renderAdminMenuCardThumbs() {
+    const photos = getActiveStore().menuCardPhotos || [];
+    const el = document.getElementById('adminMenuCardThumbs');
+    if (!photos.length) {
+      el.innerHTML = '';
+      return;
+    }
+    el.innerHTML = photos.map((src, idx) => `
+      <div class="mc-thumb">
+        <img src="${esc(src)}" alt="Menu card page ${idx + 1}" />
+        <button type="button" data-rm-mc="${idx}" aria-label="Delete photo">✕</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-rm-mc]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const store = getActiveStore();
+        store.menuCardPhotos.splice(Number(b.dataset.rmMc), 1);
+        saveAppState();
+        applyBranding();
+        renderAdminMenuCardThumbs();
+        toast('Menu card photo removed.');
+      })
+    );
+  }
+
+  function renderShareLinks() {
+    const links = [
+      { label: 'Full Menu Link', url: buildStoreUrl() },
+      { label: 'Table 1 QR Link', url: buildStoreUrl({ table: '1' }) },
+      { label: 'Smart Google Review Link', url: buildStoreUrl({ view: 'review' }) }
+    ];
+    const box = document.getElementById('shareLinksBox');
+    box.innerHTML = links.map((l) => `
+      <div class="share-link-row">
+        <div style="min-width:0;">
+          <strong style="display:block;font-size:12.5px;">${esc(l.label)}</strong>
+          <code>${esc(l.url)}</code>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" data-copy-link="${esc(l.url)}">Copy</button>
+      </div>
+    `).join('');
+    box.querySelectorAll('[data-copy-link]').forEach((b) =>
+      b.addEventListener('click', () => copyText(b.dataset.copyLink, 'Link copied!'))
+    );
+  }
+
+  function clearItemForm() {
+    document.getElementById('itemForm').reset();
+    document.getElementById('itemId').value = '';
+    document.getElementById('itemInStock').checked = true;
+    document.getElementById('saveItemBtn').textContent = 'Add Dish to Menu';
+  }
+
+  /* ---------------- Standalone Live Client HTML Exporter ---------------- */
+  async function exportStandaloneClientHtml() {
+    const store = getActiveStore();
+    const bakedPayload = JSON.stringify({
+      activeStoreId: store.id,
+      stores: [store]
+    }).replace(/<\/script/gi, '<\\/script');
+
+    try {
+      const [htmlRes, cssRes, qrRes, appRes] = await Promise.all([
+        fetch('index.html'),
+        fetch('styles.css'),
+        fetch('qr.js'),
+        fetch('app.js')
+      ]);
+      if (!htmlRes.ok || !cssRes.ok || !qrRes.ok || !appRes.ok) throw new Error('Fetch failed');
+      let html = await htmlRes.text();
+      const css = await cssRes.text();
+      const qrJs = await qrRes.text();
+      const appJs = await appRes.text();
+
+      html = html.replace('<link rel="stylesheet" href="styles.css" />', `<style>\n${css}\n</style>`);
+      html = html.replace('<script id="khanaqr-baked-state" type="application/json"></script>', `<script id="khanaqr-baked-state" type="application/json">${bakedPayload}</script>`);
+      html = html.replace('<script src="qr.js"></script>', `<script>\n${qrJs}\n</script>`);
+      html = html.replace('<script src="app.js"></script>', `<script>\n${appJs}\n</script>`);
+
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${makeSlug(store.restaurant.slug || store.restaurant.name)}-khanaqr.html`;
+      a.click();
+      toast('Standalone live HTML downloaded! Upload to Netlify Drop.');
+    } catch (_) {
+      // Fallback when opened locally over file:// where fetch is restricted
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${makeSlug(store.restaurant.slug || store.restaurant.name)}-khanaqr.json`;
+      a.click();
+      toast('Opened on file:// — exported JSON backup! Run via live URL/Netlify to export single HTML.');
+    }
+  }
+
+  /* ---------------- Store Switcher Modal ---------------- */
+  function openStoreModal() {
+    renderStoreModalList();
+    document.getElementById('storeModalBackdrop').classList.add('open');
+  }
+
+  function closeStoreModal() {
+    document.getElementById('storeModalBackdrop').classList.remove('open');
+  }
+
+  function renderStoreModalList() {
+    const list = document.getElementById('storeList');
+    list.innerHTML = appState.stores.map((s) => {
+      const active = s.id === appState.activeStoreId;
+      return `
+        <div class="store-row ${active ? 'active' : ''}">
+          <div style="min-width:0;">
+            <strong>${esc(s.restaurant.name)} ${active ? '✅' : ''}</strong>
+            <span>${esc(s.restaurant.cuisine)} · ${s.items.length} dishes · ?store=${esc(s.restaurant.slug || s.id)}</span>
+          </div>
+          ${active
+            ? `<span class="status-pill ok">Active</span>`
+            : `<button class="btn btn-primary btn-sm" type="button" data-pick-store="${esc(s.id)}">Open</button>`}
+        </div>
+      `;
+    }).join('');
+    list.querySelectorAll('[data-pick-store]').forEach((b) =>
+      b.addEventListener('click', () => switchStore(b.dataset.pickStore))
+    );
+  }
+
+  /* ---------------- Physical Menu Card Lightbox ---------------- */
+  function openMenuCardLightbox() {
+    const store = getActiveStore();
+    document.getElementById('menuCardModalTitle').textContent = `${store.restaurant.name} — Original Menu Card`;
+    const gal = document.getElementById('menuCardModalGallery');
+    gal.className = 'modal-body menu-card-gallery';
+    gal.innerHTML = (store.menuCardPhotos || [])
+      .map((src, i) => `<img src="${esc(src)}" alt="Menu card page ${i + 1}" />`)
+      .join('');
+    document.getElementById('menuCardModalBackdrop').classList.add('open');
+  }
+
+  /* ---------------- Event Bindings ---------------- */
+  function bindEvents() {
+    // Top nav
+    document.querySelectorAll('.nav-tab').forEach((t) =>
+      t.addEventListener('click', () => switchView(t.dataset.view))
+    );
+    document.querySelectorAll('[data-go-view]').forEach((b) =>
+      b.addEventListener('click', () => switchView(b.dataset.goView))
+    );
+
+    // Owner subtabs
+    document.querySelectorAll('.subtab').forEach((b) =>
+      b.addEventListener('click', () => switchSubtab(b.dataset.subtab))
+    );
+
+    // Store Switcher modals
+    document.getElementById('openStoreModalBtn').addEventListener('click', openStoreModal);
+    document.getElementById('switchStoreTopBtn').addEventListener('click', openStoreModal);
+    document.getElementById('addRestaurantTopBtn').addEventListener('click', () => {
+      openStoreModal();
+      setTimeout(() => document.getElementById('nsName').focus(), 100);
+    });
+    document.getElementById('closeStoreModalBtn').addEventListener('click', closeStoreModal);
+    document.getElementById('storeModalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'storeModalBackdrop') closeStoreModal();
+    });
+
+    // New Restaurant QR upload auto-capture
+    document.getElementById('nsQrFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const status = document.getElementById('nsQrStatus');
+      status.textContent = 'Scanning QR...';
+      try {
+        const dataUrl = await compressImage(file, 900, 0.85);
+        pendingNewStoreQrImg = dataUrl;
+        const decoded = await decodeQrFromImageDataUrl(dataUrl);
+        const parsed = parseUpiPayload(decoded);
+        if (parsed && parsed.upiId) {
+          pendingNewStoreUpi = parsed.upiId;
+          pendingNewStorePayee = parsed.payeeName || '';
+          status.textContent = `✅ Auto-captured: ${parsed.upiId}`;
+        } else {
+          pendingNewStoreUpi = '';
+          pendingNewStorePayee = '';
+          status.textContent = '📷 QR photo saved (enter mobile/UPI above too)';
+        }
+      } catch (_) {
+        status.textContent = 'Could not read image.';
+      }
+    });
+
+    // Create New Restaurant / Café
+    document.getElementById('newStoreForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('nsName').value.trim();
+      const cuisine = document.getElementById('nsCuisine').value.trim() || 'Restaurant · Café';
+      const whatsapp = formatPhone(document.getElementById('nsWhatsapp').value);
+      const mob10 = extract10DigitMobile(whatsapp);
+      const handle = document.getElementById('nsUpiApp').value || '@ybl';
+      const address = document.getElementById('nsAddress').value.trim() || 'Your City';
+      const gmbRaw = document.getElementById('nsGmb').value.trim();
+      const gmbParsed = parseGmbLink(gmbRaw);
+
+      let slug = makeSlug(name);
+      if (appState.stores.some((s) => s.id === slug)) slug = `${slug}-${Date.now().toString().slice(-4)}`;
+
+      const newStore = {
+        id: slug,
+        restaurant: {
+          name,
+          slug,
+          tagline: `Order fresh directly from ${name} on WhatsApp — zero extra app charges.`,
+          cuisine,
+          whatsapp: whatsapp || '919876543210',
+          upiMobile: mob10,
+          payeeName: pendingNewStorePayee || name,
+          upiId: pendingNewStoreUpi || (mob10 ? `${mob10}${handle}` : ''),
+          paymentQrImg: pendingNewStoreQrImg || '',
+          gmbRaw,
+          reviewUrl: gmbParsed.ok ? gmbParsed.url : '',
+          address,
+          hours: '10:00 AM – 11:00 PM',
+          accent: '#C2410C',
+          logoImg: '',
+          heroImg: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80',
+          agencyCredit: 'Powered by KhanaQR.in · 0% Commission'
+        },
+        menuCardPhotos: [],
+        items: [
+          {
+            id: 'd' + Date.now(),
+            name: 'Chef Special Combo',
+            category: 'Specials',
+            price: 249,
+            veg: true,
+            bestseller: true,
+            inStock: true,
+            desc: 'Edit this dish or add your own menu items & photos in Owner Panel.',
+            image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80'
+          }
+        ]
+      };
+
+      pendingNewStoreQrImg = '';
+      pendingNewStoreUpi = '';
+      pendingNewStorePayee = '';
+      document.getElementById('newStoreForm').reset();
+      document.getElementById('nsQrStatus').textContent = '';
+
+      appState.stores.push(newStore);
+      switchStore(slug);
+      switchView('admin');
+      toast(`${name} created! Customize menu & download QR standee.`);
+    });
+
+    // Menu Card Photos Lightbox
+    document.getElementById('openMenuCardsBtn').addEventListener('click', openMenuCardLightbox);
+    document.getElementById('closeMenuCardModalBtn').addEventListener('click', () => {
+      document.getElementById('menuCardModalBackdrop').classList.remove('open');
+    });
+    document.getElementById('menuCardModalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'menuCardModalBackdrop') e.currentTarget.classList.remove('open');
+    });
+
+    // Menu toolbar & Layout toggle
+    document.getElementById('menuSearch').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderMenu();
+    });
+    document.getElementById('vegOnlyBtn').addEventListener('click', (e) => {
+      vegOnly = !vegOnly;
+      e.currentTarget.classList.toggle('active', vegOnly);
+      renderMenu();
+    });
+    document.getElementById('bestsellerOnlyBtn').addEventListener('click', (e) => {
+      bestsellerOnly = !bestsellerOnly;
+      e.currentTarget.classList.toggle('active', bestsellerOnly);
+      renderMenu();
+    });
+    document.querySelectorAll('.layout-btn').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.layout-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        menuLayout = btn.dataset.layout;
+        renderMenu();
+      })
+    );
+    document.getElementById('clearTableBtn').addEventListener('click', () => {
+      document.getElementById('tableBanner').classList.remove('show');
+      openCart();
+      document.getElementById('orderTable').focus();
+    });
+
+    // Cart Drawer
+    document.getElementById('openCartBtn').addEventListener('click', openCart);
+    document.getElementById('floatOpenCartBtn').addEventListener('click', openCart);
+    document.getElementById('heroOrderBtn').addEventListener('click', openCart);
+    document.getElementById('closeCartBtn').addEventListener('click', closeCart);
+    document.getElementById('cartBackdrop').addEventListener('click', closeCart);
+
+    document.querySelectorAll('.mode-tab').forEach((tab) =>
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.mode-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        orderMode = tab.dataset.mode;
+        document.getElementById('tableNumField').style.display = orderMode === 'dinein' ? 'block' : 'none';
+        document.getElementById('addressField').style.display = orderMode === 'delivery' ? 'block' : 'none';
+      })
+    );
+
+    // Checkout UPI & QR toggles
+    document.getElementById('copyUpiBtn').addEventListener('click', () => {
+      copyText(getActiveStore().restaurant.upiId || '', 'UPI ID copied!');
+    });
+    document.getElementById('toggleUpiQrBtn').addEventListener('click', () => {
+      const wrap = document.getElementById('upiQrWrap');
+      document.getElementById('ownerQrWrap').style.display = 'none';
+      const showing = wrap.style.display === 'block';
+      wrap.style.display = showing ? 'none' : 'block';
+      if (!showing) {
+        renderUpiQr(getCartSummary().total);
+        wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    document.getElementById('showOwnerQrBtn').addEventListener('click', () => {
+      const wrap = document.getElementById('ownerQrWrap');
+      document.getElementById('upiQrWrap').style.display = 'none';
+      const showing = wrap.style.display === 'block';
+      wrap.style.display = showing ? 'none' : 'block';
+      if (!showing) wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // Customer photo attachment in checkout
+    document.getElementById('custPhotoInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        customerPhotoData = await compressImage(file, 600, 0.72);
+        customerPhotoName = file.name;
+        document.getElementById('custPhotoPreview').src = customerPhotoData;
+        document.getElementById('custPhotoPreviewWrap').style.display = 'block';
+        toast('Photo attached! Remember to drop it in WhatsApp chat too.');
+      } catch (_) {
+        toast('Could not read photo.');
+      }
+    });
+    document.getElementById('removeCustPhotoBtn').addEventListener('click', () => {
+      customerPhotoData = '';
+      customerPhotoName = '';
+      document.getElementById('custPhotoPreviewWrap').style.display = 'none';
+      document.getElementById('custPhotoInput').value = '';
+    });
+
+    document.getElementById('sendWhatsappOrderBtn').addEventListener('click', sendWhatsappOrder);
+
+    // Review Booster
+    document.querySelectorAll('#starPicker .star-btn').forEach((btn) =>
+      btn.addEventListener('click', () => selectStar(Number(btn.dataset.star)))
+    );
+    document.getElementById('copyReviewUrlBtn').addEventListener('click', () => {
+      copyText(buildStoreUrl({ view: 'review' }), 'Smart Review link copied!');
+    });
+
+    // Standee Studio
+    document.getElementById('standeeBaseUrl').value = defaultBaseUrl();
+    ['standeePurpose', 'standeeTable', 'standeeBaseUrl', 'standeeHeadline', 'standeeCta', 'standeeWifiName', 'standeeWifiPass'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (id === 'standeePurpose') {
+          const p = document.getElementById('standeePurpose').value;
+          if (p === 'review') {
+            document.getElementById('standeeHeadline').value = 'Rate Your Experience';
+            document.getElementById('standeeCta').value = 'Takes 15 seconds · We value your feedback';
+          } else if (p === 'pay') {
+            document.getElementById('standeeHeadline').value = 'Scan & Pay Directly';
+            document.getElementById('standeeCta').value = 'GPay · PhonePe · Paytm · 0% Extra Fee';
+          } else {
+            document.getElementById('standeeHeadline').value = 'Scan to View Menu & Order';
+            document.getElementById('standeeCta').value = 'No app download · Instant WhatsApp order';
+          }
+        }
+        renderStandee();
+      });
+    });
+    document.querySelectorAll('.theme-btn').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        standeeTheme = btn.dataset.theme;
+        renderStandee();
+      })
+    );
+    document.getElementById('downloadStandeeBtn').addEventListener('click', downloadStandeePNG);
+    document.getElementById('printStandeeBtn').addEventListener('click', () => window.print());
+    document.getElementById('copyStandeeUrlBtn').addEventListener('click', () => {
+      copyText(getStandeePayload(), 'QR payload copied!');
+    });
+
+    // Admin Profile Form + Logo/Hero uploads
+    document.getElementById('cfgLogoFile').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.getElementById('cfgLogoImg').value = await compressImage(f, 300, 0.85);
+      toast('Logo ready! Click Save Restaurant Profile.');
+    });
+    document.getElementById('cfgHeroFile').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.getElementById('cfgHeroImg').value = await compressImage(f, 1100, 0.78);
+      toast('Hero banner ready! Click Save Restaurant Profile.');
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const store = getActiveStore();
+      const r = store.restaurant;
+      r.name = document.getElementById('cfgName').value.trim() || 'My Restaurant';
+      r.slug = makeSlug(document.getElementById('cfgSlug').value || r.name);
+      r.tagline = document.getElementById('cfgTagline').value.trim();
+      r.cuisine = document.getElementById('cfgCuisine').value.trim() || 'Restaurant';
+      r.accent = document.getElementById('cfgAccent').value || '#C2410C';
+      r.whatsapp = document.getElementById('cfgWhatsapp').value.trim();
+      r.hours = document.getElementById('cfgHours').value.trim();
+      r.address = document.getElementById('cfgAddress').value.trim();
+      r.agencyCredit = document.getElementById('cfgAgency').value.trim();
+      r.logoImg = document.getElementById('cfgLogoImg').value.trim();
+      r.heroImg = document.getElementById('cfgHeroImg').value.trim();
+      r.reviewUrl = document.getElementById('cfgReviewUrl').value.trim();
+      saveAppState();
+      refreshAllViews();
+      toast('Restaurant profile saved!');
+    });
+
+    // Smart GMB Auto-Converter
+    document.getElementById('autoParseGmbBtn').addEventListener('click', () => {
+      const raw = document.getElementById('gmbRawInput').value;
+      const res = parseGmbLink(raw);
+      const box = document.getElementById('gmbParseResult');
+      box.style.display = 'block';
+      box.className = `status-box ${res.ok ? 'ok' : 'warn'}`;
+      box.textContent = res.ok ? `✅ ${res.note}` : `⚠️ ${res.note}`;
+      if (res.ok) {
+        const r = getActiveStore().restaurant;
+        r.gmbRaw = raw.trim();
+        r.reviewUrl = res.url;
+        document.getElementById('cfgReviewUrl').value = res.url;
+        document.getElementById('testGmbLinkBtn').href = res.url;
+        saveAppState();
+        applyBranding();
+        renderMiniReviewQR();
+        toast('GMB Review link auto-connected!');
+      }
+    });
+
+    // Delete Store
+    document.getElementById('deleteStoreBtn').addEventListener('click', () => {
+      if (appState.stores.length <= 1) {
+        toast('Keep at least 1 restaurant active.');
+        return;
+      }
+      const cur = getActiveStore();
+      appState.stores = appState.stores.filter((s) => s.id !== cur.id);
+      appState.activeStoreId = appState.stores[0].id;
+      cart = {};
+      saveAppState();
+      refreshAllViews();
+      toast(`Deleted ${cur.restaurant.name}.`);
+    });
+
+    // Payment QR Upload + Auto-Capture Decoder
+    async function runQrAutoScan(dataUrl) {
+      const status = document.getElementById('qrScanStatus');
+      status.style.display = 'block';
+      status.className = 'status-box';
+      status.textContent = '🔍 Scanning QR photo to auto-capture UPI ID...';
+      const decoded = await decodeQrFromImageDataUrl(dataUrl);
+      const parsed = parseUpiPayload(decoded);
+      const r = getActiveStore().restaurant;
+
+      if (parsed && parsed.upiId) {
+        r.upiId = parsed.upiId;
+        if (parsed.payeeName) r.payeeName = parsed.payeeName;
+        if (parsed.mobile) r.upiMobile = parsed.mobile;
+        document.getElementById('cfgUpi').value = r.upiId;
+        document.getElementById('cfgPayeeName').value = r.payeeName || r.name;
+        if (parsed.mobile) document.getElementById('cfgUpiMobile').value = parsed.mobile;
+        saveAppState();
+        renderAdminPaymentPreview();
+        renderCart();
+        status.className = 'status-box ok';
+        status.innerHTML = `✅ <b>Auto-captured!</b> UPI ID: <code>${esc(parsed.upiId)}</code>${parsed.payeeName ? ` · Name: <b>${esc(parsed.payeeName)}</b>` : ''}`;
+        toast(`UPI ID auto-captured: ${parsed.upiId}`);
+      } else if (decoded) {
+        status.className = 'status-box warn';
+        status.innerHTML = `⚠️ QR decoded (<code>${esc(decoded.slice(0, 60))}</code>), but no UPI ID found. You can still enter your UPI ID / mobile on the right!`;
+      } else {
+        status.className = 'status-box warn';
+        status.textContent = '📷 QR photo saved for customers to scan! Auto-decode could not read this photo clearly — please enter your mobile/UPI ID on the right for 1-tap GPay/PhonePe links.';
+      }
+    }
+
+    document.getElementById('payQrFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 960, 0.88);
+        const r = getActiveStore().restaurant;
+        r.paymentQrImg = dataUrl;
+        saveAppState();
+        document.getElementById('uploadedPayQrWrap').style.display = 'block';
+        document.getElementById('uploadedPayQrImg').src = dataUrl;
+        renderCart();
+        renderStandee();
+        await runQrAutoScan(dataUrl);
+      } catch (_) {
+        toast('Could not process QR photo.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('rescanPayQrBtn').addEventListener('click', () => {
+      const img = getActiveStore().restaurant.paymentQrImg;
+      if (img) runQrAutoScan(img);
+    });
+    document.getElementById('removePayQrBtn').addEventListener('click', () => {
+      getActiveStore().restaurant.paymentQrImg = '';
+      saveAppState();
+      document.getElementById('uploadedPayQrWrap').style.display = 'none';
+      document.getElementById('qrScanStatus').style.display = 'none';
+      renderCart();
+      renderStandee();
+      toast('Payment QR photo removed.');
+    });
+
+    // UPI App Handle Quick-Builder
+    document.querySelectorAll('.app-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.app-chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        const mob = extract10DigitMobile(document.getElementById('cfgUpiMobile').value || getActiveStore().restaurant.whatsapp);
+        if (!mob) {
+          toast('Enter your 10-digit mobile number first!');
+          document.getElementById('cfgUpiMobile').focus();
+          return;
+        }
+        document.getElementById('cfgUpiMobile').value = mob;
+        document.getElementById('cfgUpi').value = `${mob}${chip.dataset.handle}`;
+        renderAdminPaymentPreview();
+      });
+    });
+
+    ['cfgUpi', 'cfgPayeeName', 'cfgUpiMobile'].forEach((id) =>
+      document.getElementById(id).addEventListener('input', renderAdminPaymentPreview)
+    );
+
+    document.getElementById('savePaymentBtn').addEventListener('click', () => {
+      const r = getActiveStore().restaurant;
+      r.upiMobile = extract10DigitMobile(document.getElementById('cfgUpiMobile').value);
+      r.payeeName = document.getElementById('cfgPayeeName').value.trim() || r.name;
+      r.upiId = document.getElementById('cfgUpi').value.trim();
+      saveAppState();
+      applyBranding();
+      renderCart();
+      renderStandee();
+      renderAdminPaymentPreview();
+      toast('Payment & UPI settings saved!');
+    });
+
+    // Menu Dish Form
+    document.getElementById('clearItemFormBtn').addEventListener('click', clearItemForm);
+    document.getElementById('itemFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        document.getElementById('itemImage').value = await compressImage(file, 700, 0.8);
+        toast('Dish photo ready! Click Add/Update Dish.');
+      } catch (_) {
+        toast('Could not read dish image.');
+      }
+    });
+
+    document.getElementById('itemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const store = getActiveStore();
+      const editId = document.getElementById('itemId').value;
+      const dish = {
+        id: editId || ('d' + Date.now()),
+        name: document.getElementById('itemName').value.trim(),
+        price: Number(document.getElementById('itemPrice').value) || 0,
+        category: document.getElementById('itemCategory').value.trim() || 'Specials',
+        veg: document.getElementById('itemVeg').value === 'veg',
+        desc: document.getElementById('itemDesc').value.trim(),
+        image: document.getElementById('itemImage').value.trim(),
+        bestseller: document.getElementById('itemBestseller').checked,
+        inStock: document.getElementById('itemInStock').checked
+      };
+      if (editId) {
+        const idx = store.items.findIndex((x) => x.id === editId);
+        if (idx >= 0) store.items[idx] = dish;
+        toast('Dish updated!');
+      } else {
+        store.items.unshift(dish);
+        toast('New dish added to menu!');
+      }
+      saveAppState();
+      clearItemForm();
+      renderCategories();
+      renderMenu();
+      renderAdminItems();
+      updateSeoSchema();
+    });
+
+    // Physical Menu Card Photo Uploader
+    document.getElementById('menuCardPhotoInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const store = getActiveStore();
+      for (const f of files) {
+        try {
+          const dataUrl = await compressImage(f, 1000, 0.8);
+          store.menuCardPhotos.push(dataUrl);
+        } catch (_) {}
+      }
+      saveAppState();
+      applyBranding();
+      renderAdminMenuCardThumbs();
+      toast(`${files.length} menu card photo(s) uploaded!`);
+      e.target.value = '';
+    });
+
+    // Export Standalone Live Client HTML / JSON / Import / Reset
+    document.getElementById('exportStandaloneBtn').addEventListener('click', exportStandaloneClientHtml);
+
+    document.getElementById('exportConfigBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `khanaqr-all-restaurants-backup.json`;
+      a.click();
+      toast('All restaurants backup JSON exported!');
+    });
+
+    document.getElementById('importConfigInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && Array.isArray(parsed.stores) && parsed.stores.length) {
+            appState = parsed;
+          } else if (parsed && parsed.restaurant && Array.isArray(parsed.items)) {
+            const id = parsed.id || makeSlug(parsed.restaurant.name);
+            appState.stores.push({ ...parsed, id });
+            appState.activeStoreId = id;
+          } else {
+            throw new Error('Invalid');
+          }
+          cart = {};
+          saveAppState();
+          refreshAllViews();
+          toast('JSON imported successfully!');
+        } catch (_) {
+          toast('Invalid JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      appState = JSON.parse(JSON.stringify(DEFAULT_APP_STATE));
+      cart = {};
+      saveAppState();
+      refreshAllViews();
+      toast('Demo restaurants restored.');
+    });
+  }
+
+  /* ---------------- Init ---------------- */
+  bindEvents();
+  applyUrlParams();
+  refreshAllViews();
+  bumpStat('views');
+})();

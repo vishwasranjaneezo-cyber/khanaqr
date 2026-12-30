@@ -1,43 +1,17 @@
-# KhanaQR (`khanaqr.in`) — Multi-Restaurant QR Menu, WhatsApp Order & UPI Pay Web App
+# KhanaQR (`khanaqr1.netlify.app`) — Real-Time Cloud QR Menu, WhatsApp Order & UPI Pay
 
-Ek zero-backend, mobile-first, multi-restaurant web app jo aap **SEO package ke saath FREE** de sakte hain.
+A modern, mobile-first, multi-restaurant SaaS web app with **real-time cloud sync** (powered by Supabase + Realtime) so every dish you add or edit immediately appears on every customer's QR scan — no reprinting required!
 
-## Features
-- **Multi-Restaurant / Café Switcher + Onboarding** (`?store=<slug>`)
-- **Digital QR Menu** — Photo Grid / Menu Card List toggle, search, Veg / Bestsellers filter, In Stock / Sold Out toggle, aur **Physical Menu Card Photos** lightbox
-- **Direct WhatsApp Ordering (0% Commission)** — Dine-In (`?table=4`), Pickup & Delivery + customer photo note preview
-- **GPay / PhonePe / Paytm Direct Payment** — Upload shop QR photo (**auto-captures UPI ID** via `BarcodeDetector` + `jsQR`), OR enter mobile number + app handle chip, 1-tap payment deep-links, exact-amount dynamic UPI QR
-- **Smart Google Review Booster** (`?view=review`) — Paste any GMB / Google Maps / Place ID link → auto-converts to direct 1-tap Google Review popup; 4–5★ → Google Review, 1–3★ → Private Owner WhatsApp
-- **3-in-1 Printable Table QR Standee Studio** — Menu QR / Review QR / Direct UPI Payment QR, 3 print themes, Download High-Res PNG (1020×1480) & Print
-- **Auto Local SEO Schema (JSON-LD)** + **Standalone Live Client HTML Exporter**
+## Key Features
+- **Live Cloud QR Sync + Realtime Updates:** Menu items, prices, stock toggles (`In Stock` / `Sold Out`), shop Open/Closed status, UPI settings, and GMB review links sync directly to Supabase Postgres. Open customer menus refresh automatically in real time!
+- **PIN-Protected Owner Panel:** Every restaurant has its own bcrypt-hashed **Owner PIN** protecting menu edits, UPI payment QR, incoming orders, repeat customer CRM, and store deletion. *(Demo stores use PIN `1234` — change anytime under Profile, GMB & PIN.)*
+- **Live Orders / Kitchen Queue:** Every WhatsApp order is also logged with an Order ID (e.g. `#KQ-1001`) so owners can manage `New → Preparing → Ready → Completed` right inside the Owner Panel.
+- **Multi-Restaurant / Café Switcher + Onboarding:** Create unlimited cloud-backed restaurants with unique `?store=<slug>` links.
+- **Digital QR Menu:** Photo Grid / Card List toggle, search, Veg / Bestsellers filter, sorting (`Featured`, `Bestsellers`, `Price Low → High / High → Low`), Warm / Dark theme toggle, and physical menu card lightbox.
+- **Direct WhatsApp Ordering (0% Commission) + UPI Pay:** Dine-In (`?table=4`), Pickup & Delivery, auto-capture UPI ID from uploaded QR photo (`BarcodeDetector` + `jsQR`), 1-tap GPay / PhonePe / Paytm deep-links, exact-amount dynamic UPI QR.
+- **Smart Google Review Booster (`?view=review`):** Paste any GMB / Google Maps / Place ID link → auto-converts to direct 1-tap review link; 4–5★ → Google Review, 1–3★ → Private Owner WhatsApp.
+- **Dynamic Table QR Standee Studio + Bulk A4 Sheet:** 3-in-1 standee (Menu / Review / UPI), 3 themes, Download High-Res PNG (1020×1480), Print Standee, AND **Batch Print Tables 1–12** on a single A4 sheet!
+- **Offline Fallback & Backup:** Works with cached `localStorage` if offline, plus JSON backup/import and standalone offline HTML export.
 
----
-
-## GitHub + Netlify Auto-Deploy Setup (Ek Baar Setup → Lifetime Auto-Update!)
-
-Har baar Netlify pe nayi site banane ki zaroorat nahi hai:
-
-1. **GitHub par Naya Repo Banao:** https://github.com/new
-   - Repo name: `khanaqr`
-   - **Public** ya **Private** choose karo → **Create repository**
-2. **Files Upload / Push Karo:**
-   - **Easy (Browser se):** Repo mein **uploading an existing file** pe click karo aur `index.html`, `styles.css`, `app.js`, `qr.js`, `netlify.toml`, `README.md` upload karke **Commit changes** dabao.
-   - **Pro (Git CLI se):**
-     ```powershell
-     cd "C:\Users\Admin\.gemini\antigravity\scratch\restaurant-smart-kit"
-     git init
-     git add .
-     git commit -m "Initial KhanaQR web app"
-     git branch -M main
-     git remote add origin https://github.com/YOUR-USERNAME/khanaqr.git
-     git push -u origin main
-     ```
-3. **Netlify ko GitHub se Connect Karo (Sirf Ek Baar):**
-   - https://app.netlify.com → **Add new site** → **Import an existing project** → **Deploy with GitHub**
-   - Apna `khanaqr` repo select karo → **Deploy site** *(build command blank chhod do, publish directory `.` already `netlify.toml` mein set hai!)*
-4. **Auto-Update Magic:**
-   - Ab jab bhi aap GitHub pe koi file update karoge (ya `git push` karoge), **wahi SAME Netlify URL 10 second mein automatically update ho jayega!**
-
-## Bonus: GitHub Pages (100% Free Alternative)
-- Repo → **Settings** → **Pages** → Source: `Deploy from a branch` → Branch: `main` / `/ (root)` → **Save**.
-- Live link milega: `https://YOUR-USERNAME.github.io/khanaqr/`
+## Auto-Deploy Setup
+Pushing updates to `main` on `vishwasranjaneezo-cyber/khanaqr` automatically deploys live to Netlify.
